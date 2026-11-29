@@ -1,0 +1,5 @@
+{
+  "name": "research",
+  "description": "Research workflows: deep-research (parallel subagents, primary sources, cited report)",
+  "skills": ["deep-research"]
+}

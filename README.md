@@ -7,6 +7,7 @@ my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 | --- | --- | --- |
 | `general` | `using-git-worktrees`: sets up an isolated workspace (native tools, or a git worktree fallback) before work starts. | You start a feature or carry out an implementation plan and don't want to disturb your current checkout. |
 | `spartan-hpc` | `spartan-cpu-jobs`, `spartan-gpu-jobs`: write, submit, schedule and tune Slurm jobs and job arrays on Spartan, with a duplicate-work preflight and quota checks before submitting. | You run anything on Spartan, CPU or GPU. |
+| `research` | `deep-research`: splits a broad question into 3–5 sub-questions, researches them with parallel subagents (each with a search budget), checks key claims against primary sources, and writes a cited report with a short summary and an "Unresolved" section. Adapted from Google's [demolab](https://github.com/google-gemini/demolab/tree/main/skills/deep-research) for Claude Code, OMP and Codex. | You need a broad survey, a multi-angle investigation or a thorough comparison with sources. Not for quick lookups; it spends several subagents' worth of searches. |
 | `agent-skills` | Engineering-lifecycle skills: spec, plan, build, test, review, ship, plus critical-thinking checks (blind-spot pass, doubt-driven development) and an explain-and-quiz skill. Claude Code gets slash commands such as `/spec`, `/build`, `/quiz`. | You build software features and want the agent to follow a disciplined process (spec first, tests, review) instead of jumping straight to code. |
 | `llm-wiki` | A personal LLM Wiki "second brain" in `~/wiki`, set up by its own `setup.sh` with a plugin, skills and session-sync hooks. | You want agent sessions and notes captured into one persistent knowledge base across harnesses. |
 | `aae` | Agentic Algorithm Engineering: an autonomous optimisation loop on existing code. You agree the benchmark, metric, correctness checks and budget; the agent then tests one falsifiable hypothesis per experiment, keeps or discards it, and leaves one patch per accepted change plus a PDF report. Claude Code gets `/aae:aae`. | You have a measurable benchmark (running time, memory, cost, WER) and want an agent to improve an existing code base or pipeline step by step. Not for broad hyperparameter sweeps; use Optuna or similar for those. |
@@ -16,6 +17,7 @@ my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 | --- | --- | --- | --- | --- | --- |
 | `general` | local | this repository | skills | skills | skills |
 | `spartan-hpc` | local | this repository | skills | skills | skills |
+| `research` | local | this repository | skills | skills | skills |
 | `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin |
 | `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script |
 | `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin |
@@ -42,6 +44,10 @@ Group notes:
 - **OMP and Claude plugins**: OMP can also load plugins installed by Claude Code if
   its `claude-plugins` source is turned on. Leave it off so OMP uses only its own
   installs and nothing loads twice.
+- **research**: `deep-research` is a modified copy of Google's demolab skill
+  (Apache-2.0; licence and change note are in the skill folder). It names each
+  harness's general-purpose subagent instead of Gemini's; check upstream now and then
+  for changes worth porting.
 - **dspy**: the skills only teach the agent DSPy; the project still needs
   `pip install dspy`. They target DSPy 3.2.x, so check APIs against newer releases.
 
@@ -257,6 +263,9 @@ groups/spartan-hpc/group.json   Group description and explicit skill names
 groups/spartan-hpc/skills/
   spartan-cpu-jobs/SKILL.md
   spartan-gpu-jobs/SKILL.md
+groups/research/group.json      Group description and explicit skill names
+groups/research/skills/
+  deep-research/SKILL.md, LICENSE
 groups/agent-skills/group.json  External: agent-skills fork (skills + Claude plugin)
 groups/llm-wiki/group.json      External: llm-wiki via its setup.sh
 groups/aae/group.json           External: Agentic Algorithm Engineering (skill + Claude plugin)

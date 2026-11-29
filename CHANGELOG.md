@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added the local `research` group with `deep-research`, adapted from
+  google-gemini/demolab (Apache-2.0): parallel research subagents mapped to each
+  harness (Claude Code `general-purpose`, OMP `task`, sequential tracks on Codex).
 - Added the `omp-plugin` external method: installs a marketplace plugin with OMP's own
   `omp plugin` CLI (OMP reads Claude's marketplace format), with idempotent install,
   update (marketplace refresh + forced upgrade), uninstall and status checks.
