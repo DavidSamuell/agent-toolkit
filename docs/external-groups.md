@@ -66,6 +66,24 @@ The install plan follows the current manifest, so switching a harness between me
 keeps copies other harnesses still use, and runs the new install. Until then,
 `status` reports the old links as stale.
 
+## Moving a skill out of an external group
+
+Moving a skill from an external group into a local one (as `frontend-ui-engineering`
+moved from agent-skills to ui-skills) takes two commits, in this order: remove it from
+the upstream repository, then add it to the local group here. On each machine:
+
+```bash
+git pull --ff-only
+python3 manage.py update                    # refreshes checkouts, then stops and names the moved skill
+python3 manage.py update --accept-removals  # drops the old copy
+python3 manage.py install --group <local-group> --agent <harness> ...
+```
+
+Until `update` refreshes the external checkout, its stale copy clashes with the local
+one, and `status`, `doctor` and `install` refuse with a message pointing at `update`.
+`update` skips the stale copy, refreshes the checkout, and checks again strictly, so a
+clash that survives the refresh still fails.
+
 ## Adding an external group
 
 1. Create `groups/<group>/group.json` with an `external` block. The directory holds

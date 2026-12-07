@@ -49,8 +49,11 @@ class ToolkitError(Exception):
 class Source:
     def __init__(self, root: Path, groups: Dict[str, dict], skills: Dict[str, Path],
                  skill_groups: Dict[str, str], revision: Optional[str],
-                 skill_revisions: Optional[Dict[str, Optional[str]]] = None):
+                 skill_revisions: Optional[Dict[str, Optional[str]]] = None,
+                 deferred_clashes: Optional[List[Tuple[str, str, str]]] = None):
         self.root = root
+        # (skill, external group whose stale copy was skipped, group that keeps it)
+        self.deferred_clashes = deferred_clashes or []
         self.groups = groups
         self.skills = skills
         self.skill_groups = skill_groups
@@ -323,7 +326,24 @@ def _git_revision(root: Path) -> Optional[str]:
     return revision or None
 
 
-def load_source(root: Optional[Path] = None, home: Optional[Path] = None) -> Source:
+def _clash_error(skill: str, first: str, second: str, external: Optional[str]) -> ToolkitError:
+    message = "skill name is not globally unique: %s (groups %s and %s)" % (skill, first, second)
+    if external is not None:
+        message += ("; if the skill moved out of %s upstream, its checkout is out of date: "
+                    "run `python3 manage.py update` to refresh it" % external)
+    return ToolkitError(message)
+
+
+def load_source(root: Optional[Path] = None, home: Optional[Path] = None,
+                defer_external_clashes: bool = False) -> Source:
+    """Load and validate the manifests.
+
+    Skill names must be unique across groups. With defer_external_clashes (used by
+    update before it refreshes checkouts), a clash involving an external group's
+    checkout skips that external copy and is recorded instead, because the checkout
+    may predate a skill moving out of it upstream. Update reloads strictly after
+    syncing, so a clash that survives the refresh still fails.
+    """
     root = (root or Path(__file__).resolve().parent).absolute()
     _directory_nonsymlink(root, "source root")
     manifest_path = root / "toolkit.json"
@@ -369,6 +389,7 @@ def load_source(root: Optional[Path] = None, home: Optional[Path] = None) -> Sou
     skills: Dict[str, Path] = {}
     skill_groups: Dict[str, str] = {}
     skill_revisions: Dict[str, Optional[str]] = {}
+    deferred: List[Tuple[str, str, str]] = []
     for group_name in group_names:
         group_dir = groups_root / group_name
         _directory_nonsymlink(group_dir, "group directory")
@@ -412,9 +433,15 @@ def load_source(root: Optional[Path] = None, home: Optional[Path] = None) -> Sou
                     if _kind(candidate / "SKILL.md") != "file":
                         continue
                     group_skills.append(_safe_name(entry.name, "skill"))
+            kept_skills: List[str] = []
             for skill_name in group_skills:
                 if skill_name in skill_groups:
-                    raise ToolkitError("skill name is not globally unique: %s" % skill_name)
+                    other = skill_groups[skill_name]
+                    if not defer_external_clashes:
+                        raise _clash_error(skill_name, other, group_name, group_name)
+                    deferred.append((skill_name, group_name, other))
+                    continue
+                kept_skills.append(skill_name)
                 skill_dir = skill_root / skill_name
                 _reject_source_symlinks(skill_dir)
                 skills[skill_name] = skill_dir
@@ -423,7 +450,7 @@ def load_source(root: Optional[Path] = None, home: Optional[Path] = None) -> Sou
             groups[group_name] = {
                 "name": group_name,
                 "description": group_manifest["description"],
-                "skills": group_skills,
+                "skills": kept_skills,
                 "external": external,
                 "skill_agents": {agent for agent, spec in external["agents"].items() if spec["method"] == "skills"},
             }
@@ -450,7 +477,13 @@ def load_source(root: Optional[Path] = None, home: Optional[Path] = None) -> Sou
             raise ToolkitError("missing skill directory(ies) in group %s: %s" % (group_name, ", ".join(sorted(missing_skills))))
         for skill_name in group_skills:
             if skill_name in skill_groups:
-                raise ToolkitError("skill name is not globally unique: %s" % skill_name)
+                other = skill_groups[skill_name]
+                other_external = groups[other]["external"] is not None
+                if not (defer_external_clashes and other_external):
+                    raise _clash_error(skill_name, other, group_name, other if other_external else None)
+                groups[other]["skills"].remove(skill_name)
+                skill_revisions.pop(skill_name, None)
+                deferred.append((skill_name, other, group_name))
             skill_dir = skill_root / skill_name
             _directory_nonsymlink(skill_dir, "skill directory")
             skill_file = skill_dir / "SKILL.md"
@@ -466,7 +499,7 @@ def load_source(root: Optional[Path] = None, home: Optional[Path] = None) -> Sou
             "skill_agents": set(AGENTS),
         }
 
-    return Source(root, groups, skills, skill_groups, _git_revision(root), skill_revisions)
+    return Source(root, groups, skills, skill_groups, _git_revision(root), skill_revisions, deferred)
 
 
 def _parse_external(group: str, value: object, manifest_path: Path, home: Optional[Path]) -> dict:
@@ -814,18 +847,29 @@ def _owners_for(source: Source, selections: Set[Tuple[str, str]]) -> Dict[str, S
     return owners
 
 
-def _check_source_removals(source: Source, state: dict) -> None:
-    """A previous owner disappearing from its current group is never implicit."""
+def _check_source_removals(source: Source, state: dict, accept_removals: bool = False) -> List[Tuple[str, str]]:
+    """A previous owner disappearing from its current group is never implicit.
+
+    With accept_removals (update --accept-removals), skills that left a group that
+    still exists are returned instead of refused; the plan then drops that group's
+    ownership and removes the copy if no other recorded binding needs it.
+    """
+    removed: List[Tuple[str, str]] = []
     for skill, metadata in state["assets"].items():
         for owner in metadata["owners"]:
             group = owner["group"]
             if group not in source.groups:
                 raise ToolkitError("source group removed for installed asset %s: %s" % (skill, group))
             if skill not in source.groups[group]["skills"]:
-                raise ToolkitError("source asset removed from group %s: %s" % (group, skill))
+                if not accept_removals:
+                    raise ToolkitError("source asset removed from group %s: %s; to drop it, run "
+                                       "`python3 manage.py update --accept-removals`" % (group, skill))
+                if (group, skill) not in removed:
+                    removed.append((group, skill))
     for item in state["selections"]:
         if item["group"] not in source.groups:
             raise ToolkitError("source group removed for recorded selection: %s" % item["group"])
+    return removed
 
 
 def _canonical(home: Path, skill: str) -> Path:
@@ -935,11 +979,12 @@ def _all_expected_paths(home: Path, skills: Iterable[str]) -> List[Path]:
 def _build_plan(source: Source, home: Path, state: dict, operation: str,
                 requested_pairs: Optional[Set[Tuple[str, str]]] = None,
                 all_groups: bool = False,
-                explicit_update: bool = False) -> Tuple[dict, dict]:
+                explicit_update: bool = False,
+                accept_removals: bool = False) -> Tuple[dict, dict]:
     """Return (new state, plan), without mutating the filesystem."""
     old_pairs = _state_pairs(state)
     if operation in ("install", "update"):
-        _check_source_removals(source, state)
+        _check_source_removals(source, state, accept_removals and operation == "update")
     if operation == "install":
         if not requested_pairs:
             raise ToolkitError("install requires at least one explicit agent")
@@ -1104,11 +1149,15 @@ def _acquire_mutation_lock(home: Path) -> ProcessLock:
 
 def _run_mutation(source: Source, home: Path, operation: str,
                   requested_pairs: Optional[Set[Tuple[str, str]]] = None,
-                  all_groups: bool = False, dry_run: bool = False) -> int:
+                  all_groups: bool = False, dry_run: bool = False,
+                  accept_removals: bool = False) -> int:
     state = read_state(home)
+    if accept_removals:
+        for group, skill in _check_source_removals(source, state, accept_removals=True):
+            print("%s %s: no longer in group %s" % ("Would drop" if dry_run else "Dropping", skill, group))
     new_state, plan = _build_plan(
         source, home, state, operation, requested_pairs, all_groups,
-        explicit_update=(operation == "update"),
+        explicit_update=(operation == "update"), accept_removals=accept_removals,
     )
     if dry_run:
         _print_plan(operation, state, new_state, plan, dry_run=True)
@@ -1122,7 +1171,7 @@ def _run_mutation(source: Source, home: Path, operation: str,
         state = read_state(home)
         new_state, plan = _build_plan(
             source, home, state, operation, requested_pairs, all_groups,
-            explicit_update=(operation == "update"),
+            explicit_update=(operation == "update"), accept_removals=accept_removals,
         )
         _execute_plan(home, new_state, plan)
         _print_plan(operation, state, new_state, plan, dry_run=False)
@@ -1593,6 +1642,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     update = commands.add_parser("update", help="update copies for recorded selections only")
     update.add_argument("--dry-run", action="store_true", help="show changes without creating locks or files")
+    update.add_argument("--accept-removals", action="store_true",
+                        help="drop installed skills that their group no longer ships, instead of refusing")
 
     status = commands.add_parser("status", help="report selections, source drift, and managed-link drift")
     status.set_defaults()
@@ -1667,7 +1718,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         parser = build_parser()
         arguments = parser.parse_args(normalised)
         home = _absolute_home(home_override or arguments.home)
-        source = load_source(home=home)
+        source = load_source(home=home, defer_external_clashes=(arguments.command == "update"))
 
         if arguments.command == "list":
             return command_list(source)
@@ -1690,10 +1741,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if arguments.command == "update":
             recorded = _state_pairs(read_state(home))
             _preflight_tools(source, recorded)
-            if _sync_external(source, home, {g for g, _ in recorded}, "update", arguments.dry_run) and not arguments.dry_run:
+            # Refresh every recorded external group, plus any external checkout whose
+            # copy of a skill clashed with another group (it may predate a move).
+            to_sync = {g for g, _ in recorded} | {g for _, g, _ in source.deferred_clashes}
+            for skill, stale, keeper in source.deferred_clashes:
+                print("%s is in %s and in the %s checkout; refreshing that checkout first"
+                      % (skill, keeper, stale))
+            if _sync_external(source, home, to_sync, "update", arguments.dry_run) and not arguments.dry_run:
                 source = load_source(home=home)
             _run_native(source, recorded, "update", arguments.dry_run)
-            return _run_mutation(source, home, "update", None, False, arguments.dry_run)
+            return _run_mutation(source, home, "update", None, False, arguments.dry_run,
+                                 accept_removals=arguments.accept_removals)
         if arguments.command == "uninstall":
             # Uninstall is allowed to operate on an empty state, but still
             # validates source manifests so unsupported assets are explicit.

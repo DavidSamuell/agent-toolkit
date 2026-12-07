@@ -8,6 +8,7 @@ my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 | `general` | `using-git-worktrees`: sets up an isolated workspace (native tools, or a git worktree fallback) before work starts. | You start a feature or carry out an implementation plan and don't want to disturb your current checkout. |
 | `spartan-hpc` | `spartan-cpu-jobs`, `spartan-gpu-jobs`: write, submit, schedule and tune Slurm jobs and job arrays on Spartan, with a duplicate-work preflight and quota checks before submitting. | You run anything on Spartan, CPU or GPU. |
 | `research` | `deep-research`: splits a broad question into 3–5 sub-questions, researches them with parallel subagents (each with a search budget), checks key claims against primary sources, and writes a cited report with a short summary and an "Unresolved" section. Adapted from Google's [demolab](https://github.com/google-gemini/demolab/tree/main/skills/deep-research) for Claude Code, OMP and Codex. | You need a broad survey, a multi-angle investigation or a thorough comparison with sources. Not for quick lookups; it spends several subagents' worth of searches. |
+| `ui-skills` | `frontend-ui-engineering`: builds production-quality, accessible, responsive UI (component structure, state, WCAG 2.1 AA, with a bundled accessibility checklist). `extract-taste`: turns a website, image, video or app into a live canvas of its "taste" in real code (palette, fonts, type scale, signature moment, key elements) that later UI work can follow. | You build or change user-facing UI, or you want new UI to match the look of an existing site, app or design ("in the style of…"). |
 | `agent-skills` | Engineering-lifecycle skills: spec, plan, build, test, review, ship, plus critical-thinking checks (blind-spot pass, doubt-driven development) and an explain-and-quiz skill. Claude Code gets slash commands such as `/spec`, `/build`, `/quiz`. | You build software features and want the agent to follow a disciplined process (spec first, tests, review) instead of jumping straight to code. |
 | `llm-wiki` | A personal LLM Wiki "second brain" in `~/wiki`, set up by its own `setup.sh` with a plugin, skills and session-sync hooks. | You want agent sessions and notes captured into one persistent knowledge base across harnesses. |
 | `aae` | Agentic Algorithm Engineering: an autonomous optimisation loop on existing code. You agree the benchmark, metric, correctness checks and budget; the agent then tests one falsifiable hypothesis per experiment, keeps or discards it, and leaves one patch per accepted change plus a PDF report. Claude Code gets `/aae:aae`. | You have a measurable benchmark (running time, memory, cost, WER) and want an agent to improve an existing code base or pipeline step by step. Not for broad hyperparameter sweeps; use Optuna or similar for those. |
@@ -18,6 +19,7 @@ my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 | `general` | local | this repository | skills | skills | skills |
 | `spartan-hpc` | local | this repository | skills | skills | skills |
 | `research` | local | this repository | skills | skills | skills |
+| `ui-skills` | local | this repository | skills | skills | skills |
 | `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin |
 | `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script |
 | `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin |
@@ -48,6 +50,11 @@ Group notes:
   (Apache-2.0; licence and change note are in the skill folder). It names each
   harness's general-purpose subagent instead of Gemini's; check upstream now and then
   for changes worth porting.
+- **ui-skills**: `frontend-ui-engineering` moved here from the agent-skills fork, so
+  it now comes with ui-skills, not agent-skills. `extract-taste` is an unmodified copy
+  of [ibelick/skills](https://github.com/ibelick/skills/tree/main/skills/extract-taste)
+  (MIT, upstream `aa3806d`); its `measure.mjs` needs Node 18+ and a Chromium-based
+  browser, and it writes canvases into a `taste/` folder in your project.
 - **dspy**: the skills only teach the agent DSPy; the project still needs
   `pip install dspy`. They target DSPy 3.2.x, so check APIs against newer releases.
 
@@ -197,9 +204,15 @@ python3 manage.py doctor
 toolkit's own checkout. It fast-forwards `ff-only` external checkouts, reruns native
 steps, and updates only recorded group/harness selections. New groups require an explicit
 `install`; they are not enabled by an update. Changes to the skills of an already
-selected group are applied by `update`. Removing or relocating an installed source
-asset/group is rejected rather than silently deleting the installed copy: uninstall
-the affected group using a checkout that still contains its source first.
+selected group are applied by `update`. A skill that disappears from its group
+(removed upstream, or moved to another group) is not silently deleted: `update`
+stops and names it. Run `python3 manage.py update --accept-removals` (add `--dry-run`
+first to see what would go) to drop it; a copy another recorded binding still needs
+stays. If the skill moved to another group, install that group afterwards. When a
+skill moves from an external group into a local one, other commands report a name
+clash until `update` has refreshed the external checkout; `update` does that first.
+Removing a whole group is still rejected: uninstall it using a checkout that still
+contains its source first.
 
 `status` reports selections and detects source/copy/link drift. `doctor` also
 validates manifests and ownership records. Both return nonzero for detected drift
@@ -266,6 +279,10 @@ groups/spartan-hpc/skills/
 groups/research/group.json      Group description and explicit skill names
 groups/research/skills/
   deep-research/SKILL.md, LICENSE
+groups/ui-skills/group.json     Group description and explicit skill names
+groups/ui-skills/skills/
+  frontend-ui-engineering/SKILL.md, LICENSE, references/
+  extract-taste/SKILL.md, LICENSE, measure.mjs, canvas/
 groups/agent-skills/group.json  External: agent-skills fork (skills + Claude plugin)
 groups/llm-wiki/group.json      External: llm-wiki via its setup.sh
 groups/aae/group.json           External: Agentic Algorithm Engineering (skill + Claude plugin)

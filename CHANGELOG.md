@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Added the local `ui-skills` group: `frontend-ui-engineering` (moved from the
+  agent-skills fork, now with its accessibility checklist bundled) and `extract-taste`
+  (copied from ibelick/skills, MIT).
+- `update --accept-removals` drops installed skills that their group no longer ships;
+  without it, `update` stops and names them, as before, with a pointer to the flag.
+- `update` now refreshes an external checkout first when a stale copy of a skill clashes
+  with another group (a skill that moved out upstream), then rechecks strictly; other
+  commands name `update` as the fix in their clash error.
+- Added 4 tests for skills moving between groups and accepted removals.
 - Added the local `research` group with `deep-research`, adapted from
   google-gemini/demolab (Apache-2.0): parallel research subagents mapped to each
   harness (Claude Code `general-purpose`, OMP `task`, sequential tracks on Codex).

@@ -406,6 +406,79 @@ class ExternalGroupTests(unittest.TestCase):
         self.assertEqual(self._omp()["plugins"], ["lifecycle@lifecycle-market"])
         self._ok("doctor")
 
+    # ---------- skills moving between groups ----------
+
+    def _add_local_group(self, name, skill):
+        # A toolkit-local group shipping `skill`, written alongside the fixture groups.
+        self._write_fixture({name: {"name": name, "description": "Local group.", "skills": [skill]}})
+        skill_dir = self.repo / "groups" / name / "skills" / skill
+        skill_dir.mkdir(parents=True)
+        (skill_dir / "SKILL.md").write_text(self._skill(skill) + "local copy\n", encoding="utf-8")
+
+    def _remove_upstream_skill(self, skill):
+        self._git("rm", "-r", "-q", "skills/%s" % skill, cwd=self.skills_upstream)
+        self._git("commit", "-q", "-m", "move %s out" % skill, cwd=self.skills_upstream)
+
+    def test_skill_moved_from_external_to_local_group(self):
+        self._ok("install", "--group", "lifecycle", "--agent", "codex")
+        canonical = self.home / ".agents" / "skills"
+        self._remove_upstream_skill("beta-skill")
+        # "aaa-ui" sorts before "lifecycle", so the clash is found in the external loop.
+        self._add_local_group("aaa-ui", "beta-skill")
+
+        result = self._run("status")
+        self.assertEqual(result.returncode, 2, "the stale checkout still clashes")
+        self.assertIn("run `python3 manage.py update`", result.stderr)
+
+        result = self._run("update")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("refreshing that checkout first", result.stdout)
+        self.assertIn("--accept-removals", result.stderr)
+        self.assertFalse((self.checkout / "skills" / "beta-skill").exists(), "update refreshed the checkout")
+        self.assertTrue((canonical / "beta-skill").is_dir(), "nothing is dropped without consent")
+
+        result = self._ok("update", "--accept-removals", "--dry-run")
+        self.assertIn("Would drop beta-skill: no longer in group lifecycle", result.stdout)
+        self.assertTrue((canonical / "beta-skill").is_dir())
+
+        result = self._ok("update", "--accept-removals")
+        self.assertIn("Dropping beta-skill", result.stdout)
+        self.assertFalse((canonical / "beta-skill").exists())
+        self.assertTrue((canonical / "alpha-skill").is_dir(), "other skills stay")
+        self._ok("doctor")
+
+        self._ok("install", "--group", "aaa-ui", "--agent", "codex")
+        self.assertIn("local copy", (canonical / "beta-skill" / "SKILL.md").read_text())
+        self._ok("doctor")
+
+    def test_move_works_when_local_group_is_listed_after_external(self):
+        self._ok("install", "--group", "lifecycle", "--agent", "codex")
+        self._remove_upstream_skill("beta-skill")
+        self._add_local_group("zzz-ui", "beta-skill")
+        self.assertEqual(self._run("update").returncode, 2)
+        self._ok("update", "--accept-removals")
+        self._ok("install", "--group", "zzz-ui", "--agent", "codex")
+        self._ok("doctor")
+
+    def test_clash_that_survives_the_refresh_still_fails(self):
+        self._ok("install", "--group", "lifecycle", "--agent", "codex")
+        self._add_local_group("zzz-ui", "alpha-skill")  # upstream still ships alpha-skill
+        result = self._run("update")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not globally unique: alpha-skill", result.stderr)
+        result = self._run("install", "--group", "zzz-ui", "--agent", "codex")
+        self.assertEqual(result.returncode, 2)
+
+    def test_upstream_removal_needs_accept_removals(self):
+        self._ok("install", "--group", "lifecycle", "--agent", "codex")
+        self._remove_upstream_skill("beta-skill")
+        result = self._run("update")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("source asset removed from group lifecycle: beta-skill", result.stderr)
+        self._ok("update", "--accept-removals")
+        self.assertFalse((self.home / ".agents" / "skills" / "beta-skill").exists())
+        self._ok("status")
+
     # ---------- script method ----------
 
     def test_script_method_runs_in_checkout_and_uninstall_needs_skip_native(self):
