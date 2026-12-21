@@ -1,0 +1,24 @@
+{
+  "name": "guard-pack",
+  "description": "guard-pack hook plugin (karanb192/claude-code-hooks): blocks secret reads, dangerous commands, test deletion and skips, destructive git and gh pr merge, edits to its own config, and runaway subagent spawning",
+  "external": {
+    "repository": "https://github.com/karanb192/claude-code-hooks.git",
+    "ref": "main",
+    "checkout": "managed",
+    "sync": "ff-only",
+    "agents": {
+      "claude": {
+        "method": "claude-plugin",
+        "marketplace": "karanb192/claude-code-hooks",
+        "marketplace_name": "claude-code-hooks",
+        "plugin": "guard-pack@claude-code-hooks"
+      },
+      "codex": {
+        "method": "codex-plugin",
+        "marketplace": "karanb192/claude-code-hooks",
+        "marketplace_name": "claude-code-hooks",
+        "plugin": "guard-pack@claude-code-hooks"
+      }
+    }
+  }
+}

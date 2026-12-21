@@ -36,9 +36,9 @@ STATE_RELATIVE = Path(".local") / "state" / "agent-toolkit"
 STATE_FILENAME = "installations.json"
 LOCK_FILENAME = "install.lock"
 SOURCES_RELATIVE = Path(".local") / "share" / "agent-toolkit" / "sources"
-EXTERNAL_METHODS = ("skills", "claude-plugin", "omp-plugin", "script")
+EXTERNAL_METHODS = ("skills", "claude-plugin", "omp-plugin", "codex-plugin", "script")
 # Plugin methods: method -> the only harness (and CLI) it is valid for.
-PLUGIN_METHODS = {"claude-plugin": "claude", "omp-plugin": "omp"}
+PLUGIN_METHODS = {"claude-plugin": "claude", "omp-plugin": "omp", "codex-plugin": "codex"}
 SYNC_MODES = ("ff-only", "clone-only")
 
 
@@ -513,7 +513,8 @@ def _parse_external(group: str, value: object, manifest_path: Path, home: Option
           "checkout": "managed" | "home:<relative path>",
           "sync": "ff-only" | "clone-only",
           "agents": {"<agent>": {"method": "skills", "path": "skills"}
-                                | {"method": "claude-plugin" | "omp-plugin", "marketplace": "<source>",
+                                | {"method": "claude-plugin" | "omp-plugin" | "codex-plugin",
+                                   "marketplace": "<source>",
                                    "marketplace_name": "<name>", "plugin": "<plugin>@<marketplace>"}
                                 | {"method": "script", "command": ["argv", ...],
                                    "uninstall_note": "<manual removal steps>"}}
@@ -1462,41 +1463,96 @@ def _omp_plugin_state(spec: dict) -> Tuple[str, bool, bool]:
     return omp, has_marketplace, installed
 
 
+def _codex_json(codex: str, args: Sequence[str]) -> dict:
+    argv = [codex] + list(args) + ["--json"]
+    try:
+        value = json.loads(_query(argv) or "{}")
+    except json.JSONDecodeError as exc:
+        raise ToolkitError("unexpected output from %s: %s" % (_quote(argv), exc))
+    return value if isinstance(value, dict) else {}
+
+
+def _codex_plugin_state(spec: dict) -> Tuple[str, bool, bool]:
+    """State from `codex plugin marketplace list --json` and `codex plugin list --json`.
+
+    The marketplace listing is {"marketplaces": [{"name", "root", ...}]}; the plugin
+    listing is {"installed": [{"pluginId", "name", "marketplaceName", ...}], ...}.
+    """
+    codex = _require_tool("codex")
+    markets = _codex_json(codex, ["plugin", "marketplace", "list"]).get("marketplaces", [])
+    has_marketplace = any(isinstance(item, dict) and item.get("name") == spec["marketplace_name"]
+                          for item in markets)
+    plugin_name = spec["plugin"].split("@")[0]
+    entries = _codex_json(codex, ["plugin", "list"]).get("installed", [])
+    installed = any(
+        isinstance(item, dict) and (
+            item.get("pluginId") == spec["plugin"]
+            or (item.get("name") == plugin_name and item.get("marketplaceName") == spec["marketplace_name"]))
+        for item in entries
+    )
+    return codex, has_marketplace, installed
+
+
 def _plugin_state(spec: dict) -> Tuple[str, bool, bool]:
-    return _omp_plugin_state(spec) if spec["method"] == "omp-plugin" else _claude_plugin_state(spec)
+    if spec["method"] == "omp-plugin":
+        return _omp_plugin_state(spec)
+    if spec["method"] == "codex-plugin":
+        return _codex_plugin_state(spec)
+    return _claude_plugin_state(spec)
 
 
 def _plugin(spec: dict, operation: str, dry_run: bool) -> None:
     """Install, update or uninstall a marketplace plugin with the harness's own CLI.
 
-    Claude Code and OMP share the marketplace model and plugin ids; they differ in
-    the update verb (OMP's `upgrade` is a forced reinstall from the refreshed
-    marketplace) and in `marketplace add`, which only Claude scopes.
+    Claude Code, OMP and Codex share the marketplace model and plugin ids; they
+    differ in verbs. OMP's `upgrade` is a forced reinstall from the refreshed
+    marketplace and only Claude scopes `marketplace add`. Codex refreshes a
+    marketplace with `marketplace upgrade`, installs with `plugin add` (which also
+    reinstalls from the refreshed marketplace on update) and removes with
+    `plugin remove`; it has no scopes.
     """
-    omp = spec["method"] == "omp-plugin"
+    method = spec["method"]
     cli, has_marketplace, installed = _plugin_state(spec)
     plugin, market = spec["plugin"], spec["marketplace_name"]
     steps: List[List[str]] = []
-    if operation in ("install", "update"):
-        if not has_marketplace:
-            steps.append([cli, "plugin", "marketplace", "add", spec["marketplace"]]
-                         + ([] if omp else ["--scope", "user"]))
-        elif operation == "update":
-            steps.append([cli, "plugin", "marketplace", "update", market])
-        if not installed:
-            steps.append([cli, "plugin", "install", plugin, "--scope", "user"])
-        elif operation == "update":
-            steps.append([cli, "plugin", "upgrade" if omp else "update", plugin, "--scope", "user"])
+    if method == "codex-plugin":
+        if operation in ("install", "update"):
+            if not has_marketplace:
+                steps.append([cli, "plugin", "marketplace", "add", spec["marketplace"]])
+            elif operation == "update":
+                steps.append([cli, "plugin", "marketplace", "upgrade", market])
+            if not installed or operation == "update":
+                steps.append([cli, "plugin", "add", plugin])
+        else:
+            if installed:
+                steps.append([cli, "plugin", "remove", plugin])
+            if has_marketplace:
+                steps.append([cli, "plugin", "marketplace", "remove", market])
     else:
-        if installed:
-            steps.append([cli, "plugin", "uninstall", plugin, "--scope", "user"])
-        if has_marketplace:
-            steps.append([cli, "plugin", "marketplace", "remove", market])
+        omp = method == "omp-plugin"
+        if operation in ("install", "update"):
+            if not has_marketplace:
+                steps.append([cli, "plugin", "marketplace", "add", spec["marketplace"]]
+                             + ([] if omp else ["--scope", "user"]))
+            elif operation == "update":
+                steps.append([cli, "plugin", "marketplace", "update", market])
+            if not installed:
+                steps.append([cli, "plugin", "install", plugin, "--scope", "user"])
+            elif operation == "update":
+                steps.append([cli, "plugin", "upgrade" if omp else "update", plugin, "--scope", "user"])
+        else:
+            if installed:
+                steps.append([cli, "plugin", "uninstall", plugin, "--scope", "user"])
+            if has_marketplace:
+                steps.append([cli, "plugin", "marketplace", "remove", market])
     if not steps:
-        print("  %s plugin %s already %s" % (PLUGIN_METHODS[spec["method"]], plugin,
+        print("  %s plugin %s already %s" % (PLUGIN_METHODS[method], plugin,
                                             "installed" if operation != "uninstall" else "absent"))
     for argv in steps:
         _step(argv, dry_run)
+    if method == "codex-plugin" and operation != "uninstall" and steps and not dry_run:
+        print("  Codex skips plugin hooks until you approve them: open /hooks in Codex and approve %s "
+              "(again after every update)." % plugin)
 
 
 def _native_pairs(source: Source, pairs: Iterable[Tuple[str, str]]) -> List[Tuple[str, str, dict, dict]]:

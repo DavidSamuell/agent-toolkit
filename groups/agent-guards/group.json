@@ -1,0 +1,24 @@
+{
+  "name": "agent-guards",
+  "description": "This toolkit's own hook plugin: repo-guard (scan a GitHub repo before the agent clones or forks it, ask before running code inside a clone, ask before a dev server listens beyond loopback) and stop-gate (no ending the turn while scripts/check.sh fails), plus a user-level settings baseline script",
+  "external": {
+    "repository": "https://github.com/DavidSamuell/agent-toolkit.git",
+    "ref": "main",
+    "checkout": "managed",
+    "sync": "ff-only",
+    "agents": {
+      "claude": {
+        "method": "claude-plugin",
+        "marketplace": "DavidSamuell/agent-toolkit",
+        "marketplace_name": "agent-toolkit",
+        "plugin": "agent-guards@agent-toolkit"
+      },
+      "codex": {
+        "method": "codex-plugin",
+        "marketplace": "DavidSamuell/agent-toolkit",
+        "marketplace_name": "agent-toolkit",
+        "plugin": "agent-guards@agent-toolkit"
+      }
+    }
+  }
+}

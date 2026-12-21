@@ -1,0 +1,9 @@
+{
+  "name": "agent-guards",
+  "version": "0.1.0",
+  "description": "repo-guard: scans a GitHub repo before the agent clones or forks it, asks before install, build or test commands run inside a clone, and asks before a dev server listens beyond loopback. stop-gate: the agent can't end its turn while scripts/check.sh fails. Needs python3.",
+  "author": { "name": "DavidSamuell", "url": "https://github.com/DavidSamuell" },
+  "homepage": "https://github.com/DavidSamuell/agent-toolkit/tree/main/plugins/agent-guards",
+  "repository": "https://github.com/DavidSamuell/agent-toolkit",
+  "keywords": ["hooks", "security", "supply-chain", "stop-hook", "guardrails"]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "agent-toolkit",
+  "description": "Plugins that ship with DavidSamuell/agent-toolkit. Install them through the toolkit's agent-guards group.",
+  "owner": {
+    "name": "DavidSamuell",
+    "url": "https://github.com/DavidSamuell"
+  },
+  "plugins": [
+    {
+      "name": "agent-guards",
+      "source": "./plugins/agent-guards",
+      "description": "repo-guard and stop-gate hooks for Claude Code and Codex.",
+      "category": "security"
+    }
+  ]
+}

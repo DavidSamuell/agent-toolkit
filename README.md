@@ -9,7 +9,7 @@ my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 
 | Group | What it does | Use it when |
 | --- | --- | --- |
-| `general` | `using-git-worktrees`: sets up an isolated workspace (native tools, or a git worktree fallback) before work starts.<br><br>`deep-research`: splits a broad question into 3–5 sub-questions, researches them with parallel subagents (each with a search budget), checks key claims against primary sources, and writes a cited report with a short summary and an "Unresolved" section. Adapted from Google's [demolab](https://github.com/google-gemini/demolab/tree/main/skills/deep-research) for Claude Code, OMP and Codex. | Worktrees: you start a feature or carry out an implementation plan and don't want to disturb your current checkout.<br><br>Research: you need a broad survey, a multi-angle investigation or a thorough comparison with sources. Not for quick lookups; it spends several subagents' worth of searches. |
+| `general` | `using-git-worktrees`: sets up an isolated workspace (native tools, or a git worktree fallback) before work starts.<br><br>`deep-research`: researches in one context by default and fans out to 2–5 parallel subagents only for independent tracks (workers report the facts only they found first, and may run on a cheaper model), checks key claims against primary sources and against the quoted passage, and writes a cited report with a short summary and an "Unresolved" section. Adapted from Google's [demolab](https://github.com/google-gemini/demolab/tree/main/skills/deep-research) for Claude Code, OMP and Codex. | Worktrees: you start a feature or carry out an implementation plan and don't want to disturb your current checkout.<br><br>Research: you need a broad survey, a multi-angle investigation or a thorough comparison with sources. Not for quick lookups; it spends several subagents' worth of searches. |
 
 ### Coding
 
@@ -30,6 +30,15 @@ my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 | Group | What it does | Use it when |
 | --- | --- | --- |
 | `llm-wiki` | A personal LLM Wiki "second brain" in `~/wiki`, set up by its own `setup.sh` with a plugin, skills and session-sync hooks. | You want agent sessions and notes captured into one persistent knowledge base across harnesses. |
+
+### Guardrails
+
+These groups install hooks, not instructions: they run on every matching tool call and can block or ask before it happens.
+
+| Group | What it does | Use it when |
+| --- | --- | --- |
+| `guard-pack` | [karanb192's guard-pack](https://github.com/karanb192/claude-code-hooks/tree/main/plugins/guard-pack): seven guards in one hook. Blocks reads of secret files, dangerous commands (including `curl \| sh`), deleting or skipping tests, destructive git and `gh pr merge`, edits to its own installed config, and runaway subagent spawning. | Every machine. Start in ask mode for a week (see the group notes) so false positives show up as prompts, not blocks. |
+| `agent-guards` | This repository's own plugin. `repo-guard` scans a GitHub repo through the API before the agent clones or forks it (agent hooks, `.mcp.json`, VS Code folder-open tasks, devcontainer and npm install scripts, prompt injection and hidden characters in CLAUDE.md/AGENTS.md and rules, custom licences), asks before install, build or test commands run inside that clone, and asks before a dev server listens beyond loopback. `stop-gate` stops the agent ending its turn while the repo's `scripts/check.sh` fails. Also ships a settings baseline script. | Every machine. stop-gate only acts in repos that have a `scripts/check.sh` or `.agent-checks`; the `stop-gate-setup` skill writes one. |
 
 ### Compute
 
@@ -58,16 +67,20 @@ machine. The headings above only organise this README; the installer does not kn
 | `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script |
 | `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin |
 | `dspy` | external | [OmidZamani/dspy-skills](https://github.com/OmidZamani/dspy-skills) | skills | plugin | plugin |
+| `guard-pack` | external | [karanb192/claude-code-hooks](https://github.com/karanb192/claude-code-hooks) | plugin | not supported | plugin |
+| `agent-guards` | external | this repository's [`plugins/agent-guards`](plugins/agent-guards), through its own marketplace | plugin | not supported | plugin |
 
 Local groups ship their skills in this repository. External groups point at another
 Git repository and install it per harness (see [External groups](#external-groups)).
-All skills are instructions, not automatic workflow or job launchers.
+Skills are instructions, not automatic workflow or job launchers. The two Guardrails groups are the exception: they install hooks that run on their own.
 
 "plugin" means the harness's own plugin system installs it from the upstream
-marketplace (`claude plugin …` or `omp plugin …`), so Claude Code and OMP get
-everything the plugin ships: skills plus slash commands and subagents where it has
-them (agent-skills' `/spec`, `/ship` and its reviewer personas). Codex has no
-compatible plugin system and gets the skills only.
+marketplace (`claude plugin …`, `omp plugin …` or `codex plugin …`), so the harness gets
+everything the plugin ships: skills plus slash commands, subagents and hooks where it has
+them (agent-skills' `/spec`, `/ship` and its reviewer personas). Codex installs a plugin
+only when it ships a `.codex-plugin/plugin.json` (the two Guardrails groups do); otherwise
+it gets the skills only. Codex runs a plugin's hooks only after you approve them in
+`/hooks`, and again after every update.
 
 Group notes:
 
@@ -89,6 +102,26 @@ Group notes:
   of [ibelick/skills](https://github.com/ibelick/skills/tree/main/skills/extract-taste)
   (MIT, upstream `aa3806d`); its `measure.mjs` needs Node 18+ and a Chromium-based
   browser, and it writes canvases into a `taste/` folder in your project.
+- **guard-pack**: start with ask mode for a week, `HOOK_SAFETY_LEVEL=high` and
+  `HOOK_ASK_HIGH=true` in Claude Code's environment; the agent-guards baseline script
+  sets both in `~/.claude/settings.json`. Under Codex an ask is a block. Read
+  `guard-pack.js` once before installing: hooks run outside the sandbox. Its `git-safety`
+  guard blocks `gh pr merge` outright, so merge PRs yourself.
+- **agent-guards**: needs `python3`. The group's source is this repository, which is
+  also a one-plugin marketplace (`.claude-plugin/marketplace.json`), so the toolkit
+  installs the plugin straight from GitHub. repo-guard reads up to 40 files per scanned
+  repo through the GitHub API; it uses `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`
+  when available, since anonymous calls are capped at 60 an hour. Owners you trust go in
+  `~/.config/agent-guards/trusted-owners`, one per line, and are not scanned. After you
+  review a clone, run `python3 <plugin>/scripts/agent_guards.py trust <path>` in your own
+  terminal; if the agent tries to run that, repo-guard asks you first. Codex turns every
+  ask into a block. OMP isn't supported yet. See [plugins/agent-guards/README.md](plugins/agent-guards/README.md).
+- **Settings baseline** (from agent-guards, run once per machine, not by the installer):
+  `python3 plugins/agent-guards/baseline/apply_baseline.py --agent claude --agent codex --dry-run`
+  shows what it would add to `~/.claude/settings.json` and `~/.codex/config.toml`; run it
+  again without `--dry-run` to confirm and write. It only adds, never overwrites a value
+  you set, and backs up each file. The sandbox block makes Claude Code refuse to start
+  where its sandbox can't run (pass `--no-sandbox` there).
 - **dspy**: the skills only teach the agent DSPy; the project still needs
   `pip install dspy`. They target DSPy 3.2.x, so check APIs against newer releases.
 
@@ -330,10 +363,15 @@ groups/agent-skills/group.json  External: agent-skills fork (skills + Claude plu
 groups/llm-wiki/group.json      External: llm-wiki via its setup.sh
 groups/aae/group.json           External: Agentic Algorithm Engineering (skill + Claude plugin)
 groups/dspy/group.json          External: DSPy skills (skills + Claude plugin)
+groups/guard-pack/group.json    External: guard-pack hooks (Claude Code and Codex plugin)
+groups/agent-guards/group.json  External: this repository's agent-guards plugin
+.claude-plugin/marketplace.json This repository as a marketplace with one plugin, agent-guards
+plugins/agent-guards/           repo-guard and stop-gate hooks, stop-gate-setup skill, baseline/
 docs/external-groups.md         External group manifest reference and how to add one
 tests/test_installation.py       Isolated behavior and rollback tests
 tests/test_external_groups.py    External checkouts, plugin and script methods (offline)
 tests/test_bootstrap.py          bootstrap.sh clone, confirmation and selection (offline)
+tests/test_agent_guards.py       repo-guard, stop-gate and the baseline script (offline)
 ```
 
 To add a skills group, create `groups/<group>/group.json`, put its skill directories
@@ -344,13 +382,15 @@ does not run those helpers.
 
 To add an external group, see [docs/external-groups.md](docs/external-groups.md#adding-an-external-group).
 
-Local groups still ship no commands or hooks. Future
+Local groups still ship no commands or hooks; hooks ship as plugins through external
+groups (the Guardrails groups). Future
 native assets belong under `groups/<group>/commands/<harness>/` and
 `groups/<group>/hooks/<harness>/`, with real harness-specific adapters and a versioned
 manifest extension. The current installer rejects these assets/manifest keys rather
 than silently skipping them or pretending a universal hook format exists. Hook
 installation must require explicit opt-in and ownership-aware merge/restore of its
-own configuration entries; this version installs no hooks and changes no agent config.
+own configuration entries; the installer itself writes no hook configuration and changes
+no agent config outside the harnesses' own plugin commands.
 
 ## Verification
 
