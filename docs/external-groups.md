@@ -56,7 +56,15 @@ Native steps (plugin commands and setup scripts) run before the binding is recor
 so a failure leaves no binding behind, and every step is safe to rerun. They are not
 part of the filesystem transaction, and they are the one place this toolkit changes
 agent configuration and runs repository code: only list repositories you trust.
-`status`/`doctor` also report missing checkouts and Claude plugins that are not installed.
+`status`/`doctor` also report missing checkouts and plugins that are not installed.
+
+## When upstream moves its skills folder
+
+If the `skills` method's `path` is missing from the checkout, or holds no skills,
+`install` and `update` stop with an error and `status`/`doctor` report it. Installed
+copies are kept, even with `--accept-removals`. Run `python3 manage.py update` first, in
+case only the checkout is old. If the error stays, find the new folder upstream, correct
+`path` in `groups/<group>/group.json`, and run `update` again.
 
 ## Changing a harness's method
 

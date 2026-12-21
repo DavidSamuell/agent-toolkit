@@ -847,6 +847,42 @@ def _owners_for(source: Source, selections: Set[Tuple[str, str]]) -> Dict[str, S
     return owners
 
 
+def _skills_folder_problem(source: Source, group: str) -> Optional[str]:
+    """Explain why an external group's checkout offers no skills, or return None.
+
+    Upstream can move or rename the folder a manifest points at; without this check the
+    group would install nothing and still look healthy. A missing checkout is not a
+    problem here: it is cloned on install and reported separately by status.
+    """
+    external = source.external(group) if group in source.groups else None
+    if external is None or external["skills_root"] is None or _kind(external["checkout"]) != "directory":
+        return None
+    root = external["skills_root"]
+    if _kind(root) != "directory":
+        found = "skills folder is missing"
+    elif not any(_kind(Path(entry.path) / "SKILL.md") == "file" for entry in os.scandir(root)
+                 if entry.is_dir(follow_symlinks=False)):
+        found = "skills folder has no skills"
+    else:
+        return None
+    return ("%s for external group %s: %s; run `python3 manage.py update` to refresh the checkout, and if "
+            "that does not help, upstream moved it: correct the skills path in groups/%s/group.json"
+            % (found, group, root, group))
+
+
+def _require_skills_folders(source: Source, pairs: Iterable[Tuple[str, str]]) -> None:
+    for group, agent in sorted(set(pairs)):
+        if group in source.groups and source.external(group) is not None and agent in source.skill_agents(group):
+            problem = _skills_folder_problem(source, group)
+            if problem:
+                raise ToolkitError(problem)
+
+
+def _removed_group_hint(group: str) -> str:
+    return ("; run `python3 manage.py uninstall --group %s`, then install the group its skills moved to, if any"
+            % group)
+
+
 def _check_source_removals(source: Source, state: dict, accept_removals: bool = False) -> List[Tuple[str, str]]:
     """A previous owner disappearing from its current group is never implicit.
 
@@ -859,8 +895,13 @@ def _check_source_removals(source: Source, state: dict, accept_removals: bool = 
         for owner in metadata["owners"]:
             group = owner["group"]
             if group not in source.groups:
-                raise ToolkitError("source group removed for installed asset %s: %s" % (skill, group))
+                raise ToolkitError("source group removed for installed asset %s: %s%s" % (
+                    skill, group, _removed_group_hint(group)))
             if skill not in source.groups[group]["skills"]:
+                # A folder that moved upstream is not a deliberate removal of its skills.
+                problem = _skills_folder_problem(source, group)
+                if problem:
+                    raise ToolkitError(problem)
                 if not accept_removals:
                     raise ToolkitError("source asset removed from group %s: %s; to drop it, run "
                                        "`python3 manage.py update --accept-removals`" % (group, skill))
@@ -868,7 +909,8 @@ def _check_source_removals(source: Source, state: dict, accept_removals: bool = 
                     removed.append((group, skill))
     for item in state["selections"]:
         if item["group"] not in source.groups:
-            raise ToolkitError("source group removed for recorded selection: %s" % item["group"])
+            raise ToolkitError("source group removed for recorded selection: %s%s" % (
+                item["group"], _removed_group_hint(item["group"])))
     return removed
 
 
@@ -1535,6 +1577,10 @@ def _external_status(source: Source, home: Path, state: dict) -> List[str]:
         spec = external["agents"].get(agent)
         if spec is None:
             details.append("recorded agent no longer supported by %s: %s" % (group, agent))
+        elif spec["method"] == "skills":
+            problem = _skills_folder_problem(source, group)
+            if problem:
+                details.append(problem)
         elif spec["method"] in PLUGIN_METHODS:
             harness = PLUGIN_METHODS[spec["method"]]
             try:
@@ -1734,6 +1780,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             _preflight_tools(source, requested)
             if _sync_external(source, home, {g for g, _ in requested}, "install", arguments.dry_run) and not arguments.dry_run:
                 source = load_source(home=home)
+            _require_skills_folders(source, requested)
             # Native steps run before state is recorded: a failure leaves no
             # binding behind, and every native step is idempotent on rerun.
             _run_native(source, requested, "install", arguments.dry_run)
@@ -1749,6 +1796,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                       % (skill, keeper, stale))
             if _sync_external(source, home, to_sync, "update", arguments.dry_run) and not arguments.dry_run:
                 source = load_source(home=home)
+                _require_skills_folders(source, recorded)
             _run_native(source, recorded, "update", arguments.dry_run)
             return _run_mutation(source, home, "update", None, False, arguments.dry_run,
                                  accept_removals=arguments.accept_removals)

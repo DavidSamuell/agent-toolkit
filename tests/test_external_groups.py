@@ -479,6 +479,83 @@ class ExternalGroupTests(unittest.TestCase):
         self.assertFalse((self.home / ".agents" / "skills" / "beta-skill").exists())
         self._ok("status")
 
+    def _move_upstream_skills_folder(self):
+        self._git("mv", "skills", "moved-skills", cwd=self.skills_upstream)
+        self._git("commit", "-q", "-m", "move skills folder", cwd=self.skills_upstream)
+
+    def test_install_fails_when_skills_folder_is_missing_or_empty(self):
+        self._move_upstream_skills_folder()
+        result = self._run("install", "--group", "lifecycle", "--agent", "codex")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("skills folder is missing for external group lifecycle", result.stderr)
+        self.assertIn("groups/lifecycle/group.json", result.stderr)
+        self.assertIn("No installed selections", self._ok("status").stdout)
+
+        self._commit(self.skills_upstream, {"skills/README.md": "no skills here\n"}, "empty folder")
+        shutil.rmtree(self.checkout)
+        result = self._run("install", "--group", "lifecycle", "--agent", "codex")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("skills folder has no skills", result.stderr)
+
+    def test_missing_skills_folder_does_not_block_plugin_harnesses(self):
+        self._move_upstream_skills_folder()
+        self._ok("install", "--group", "lifecycle", "--agent", "claude")
+        self._ok("doctor")
+
+    def test_moved_skills_folder_is_reported_and_recovers_with_a_new_path(self):
+        self._ok("install", "--group", "lifecycle", "--agent", "codex")
+        canonical = self.home / ".agents" / "skills"
+        self._move_upstream_skills_folder()
+        for command in (("update",), ("update", "--accept-removals")):
+            result = self._run(*command)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("skills folder is missing for external group lifecycle", result.stderr)
+            self.assertTrue((canonical / "alpha-skill").is_dir(), "a moved folder never drops skills")
+        for command in ("status", "doctor"):
+            result = self._run(command)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("skills folder is missing for external group lifecycle", result.stdout)
+
+        manifest = self.repo / "groups" / "lifecycle" / "group.json"
+        value = json.loads(manifest.read_text(encoding="utf-8"))
+        for spec in value["external"]["agents"].values():
+            if spec["method"] == "skills":
+                spec["path"] = "moved-skills"
+        self._write_json(manifest, value)
+        self._ok("update")
+        self._ok("doctor")
+
+    def test_local_group_merged_into_another(self):
+        def local(name, *skills):
+            return {"name": name, "description": "Local group.", "skills": list(skills)}
+
+        def add_skill(group, skill):
+            directory = self.repo / "groups" / group / "skills" / skill
+            directory.mkdir(parents=True)
+            (directory / "SKILL.md").write_text(self._skill(skill), encoding="utf-8")
+
+        self._write_fixture({"old-group": local("old-group", "moving-skill"),
+                             "kept-group": local("kept-group", "kept-skill")})
+        add_skill("old-group", "moving-skill")
+        add_skill("kept-group", "kept-skill")
+        # kept-group is on Codex only, so OMP has the moving skill through old-group alone.
+        self._ok("install", "--group", "old-group", "--agent", "codex", "--agent", "omp")
+        self._ok("install", "--group", "kept-group", "--agent", "codex")
+
+        self._write_fixture({"kept-group": local("kept-group", "kept-skill", "moving-skill")})
+        add_skill("kept-group", "kept-skill")
+        add_skill("kept-group", "moving-skill")
+
+        result = self._run("update")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("uninstall --group old-group", result.stderr)
+        self._ok("uninstall", "--group", "old-group")
+        self.assertTrue((self.home / ".agents" / "skills" / "moving-skill").is_dir(), "kept-group still needs it")
+        self.assertFalse((self.home / ".omp" / "agent" / "skills" / "moving-skill").exists())
+        self._ok("install", "--group", "kept-group", "--agent", "codex", "--agent", "omp")
+        self.assertTrue((self.home / ".omp" / "agent" / "skills" / "moving-skill" / "SKILL.md").is_file())
+        self._ok("doctor")
+
     # ---------- script method ----------
 
     def test_script_method_runs_in_checkout_and_uninstall_needs_skip_native(self):

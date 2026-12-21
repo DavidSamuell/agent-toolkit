@@ -1,5 +1,5 @@
 {
   "name": "general",
-  "description": "General-purpose agent workflow skills",
-  "skills": ["using-git-worktrees"]
+  "description": "General-purpose workflow skills for any machine: using-git-worktrees (isolated workspaces) and deep-research (parallel subagents, primary sources, cited report)",
+  "skills": ["deep-research", "using-git-worktrees"]
 }
