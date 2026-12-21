@@ -15,7 +15,7 @@
       },
       "codex": {
         "method": "skills",
-        "path": "claude-plugin/skills"
+        "path": "directory-plugin/skills"
       },
       "omp": {
         "method": "omp-plugin",

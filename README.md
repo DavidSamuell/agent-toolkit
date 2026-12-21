@@ -3,22 +3,56 @@
 Personal, grouped agent customizations and the single entry point for setting up
 my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 
+## Groups
+
+### Everyday
+
 | Group | What it does | Use it when |
 | --- | --- | --- |
-| `general` | `using-git-worktrees`: sets up an isolated workspace (native tools, or a git worktree fallback) before work starts. | You start a feature or carry out an implementation plan and don't want to disturb your current checkout. |
-| `spartan-hpc` | `spartan-cpu-jobs`, `spartan-gpu-jobs`: write, submit, schedule and tune Slurm jobs and job arrays on Spartan, with a duplicate-work preflight and quota checks before submitting. | You run anything on Spartan, CPU or GPU. |
-| `research` | `deep-research`: splits a broad question into 3–5 sub-questions, researches them with parallel subagents (each with a search budget), checks key claims against primary sources, and writes a cited report with a short summary and an "Unresolved" section. Adapted from Google's [demolab](https://github.com/google-gemini/demolab/tree/main/skills/deep-research) for Claude Code, OMP and Codex. | You need a broad survey, a multi-angle investigation or a thorough comparison with sources. Not for quick lookups; it spends several subagents' worth of searches. |
-| `ui-skills` | `frontend-ui-engineering`: builds production-quality, accessible, responsive UI (component structure, state, WCAG 2.1 AA, with a bundled accessibility checklist). `extract-taste`: turns a website, image, video or app into a live canvas of its "taste" in real code (palette, fonts, type scale, signature moment, key elements) that later UI work can follow. | You build or change user-facing UI, or you want new UI to match the look of an existing site, app or design ("in the style of…"). |
+| `general` | `using-git-worktrees`: sets up an isolated workspace (native tools, or a git worktree fallback) before work starts.<br><br>`deep-research`: splits a broad question into 3–5 sub-questions, researches them with parallel subagents (each with a search budget), checks key claims against primary sources, and writes a cited report with a short summary and an "Unresolved" section. Adapted from Google's [demolab](https://github.com/google-gemini/demolab/tree/main/skills/deep-research) for Claude Code, OMP and Codex. | Worktrees: you start a feature or carry out an implementation plan and don't want to disturb your current checkout.<br><br>Research: you need a broad survey, a multi-angle investigation or a thorough comparison with sources. Not for quick lookups; it spends several subagents' worth of searches. |
+
+### Coding
+
+| Group | What it does | Use it when |
+| --- | --- | --- |
 | `agent-skills` | Engineering-lifecycle skills: spec, plan, build, test, review, ship, plus critical-thinking checks (blind-spot pass, doubt-driven development) and an explain-and-quiz skill. Claude Code gets slash commands such as `/spec`, `/build`, `/quiz`. | You build software features and want the agent to follow a disciplined process (spec first, tests, review) instead of jumping straight to code. |
-| `llm-wiki` | A personal LLM Wiki "second brain" in `~/wiki`, set up by its own `setup.sh` with a plugin, skills and session-sync hooks. | You want agent sessions and notes captured into one persistent knowledge base across harnesses. |
+| `ui-skills` | `frontend-ui-engineering`: builds production-quality, accessible, responsive UI (component structure, state, WCAG 2.1 AA, with a bundled accessibility checklist). `extract-taste`: turns a website, image, video or app into a live canvas of its "taste" in real code (palette, fonts, type scale, signature moment, key elements) that later UI work can follow. | You build or change user-facing UI, or you want new UI to match the look of an existing site, app or design ("in the style of…"). |
+
+### Optimisation and LLMs
+
+| Group | What it does | Use it when |
+| --- | --- | --- |
 | `aae` | Agentic Algorithm Engineering: an autonomous optimisation loop on existing code. You agree the benchmark, metric, correctness checks and budget; the agent then tests one falsifiable hypothesis per experiment, keeps or discards it, and leaves one patch per accepted change plus a PDF report. Claude Code gets `/aae:aae`. | You have a measurable benchmark (running time, memory, cost, WER) and want an agent to improve an existing code base or pipeline step by step. Not for broad hyperparameter sweeps; use Optuna or similar for those. |
 | `dspy` | 22 DSPy skills: designing signatures and modules, RAG and ReAct agents, evaluation, and prompt and few-shot optimizers (MIPROv2, GEPA, SIMBA, BootstrapFewShot, optimizer selection), through to fine-tuning and deployment. | Your LLM pipeline is, or can be, written in DSPy, and you want to optimise its prompts against a metric and a set of labelled examples instead of hand-tuning them. |
+
+### Knowledge
+
+| Group | What it does | Use it when |
+| --- | --- | --- |
+| `llm-wiki` | A personal LLM Wiki "second brain" in `~/wiki`, set up by its own `setup.sh` with a plugin, skills and session-sync hooks. | You want agent sessions and notes captured into one persistent knowledge base across harnesses. |
+
+### Compute
+
+| Group | What it does | Use it when |
+| --- | --- | --- |
+| `spartan-hpc` | `spartan-cpu-jobs`, `spartan-gpu-jobs`: write, submit, schedule and tune Slurm jobs and job arrays on Spartan, with a duplicate-work preflight and quota checks before submitting. | You run anything on Spartan, CPU or GPU. |
+
+### When something gets its own group
+
+A group is the unit you choose to install. Add a new group only if:
+
+- you would install it on some machines but not others (`spartan-hpc`), or
+- it comes from another repository, since an external group points at exactly one (`aae`, `dspy`).
+
+Otherwise add the skill to an existing group; `general` is for skills you want on every
+machine. The headings above only organise this README; the installer does not know them.
+
+### Where each group comes from
 
 | Group | Kind | Source | Codex | OMP | Claude Code |
 | --- | --- | --- | --- | --- | --- |
 | `general` | local | this repository | skills | skills | skills |
 | `spartan-hpc` | local | this repository | skills | skills | skills |
-| `research` | local | this repository | skills | skills | skills |
 | `ui-skills` | local | this repository | skills | skills | skills |
 | `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin |
 | `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script |
@@ -40,13 +74,13 @@ Group notes:
 - **agent-skills**: in Claude Code and OMP, remove upstream `agent-skills@addy-agent-skills`
   first. Both plugins are named `agent-skills`, so their commands collide.
 - **aae**: Codex gets the self-contained skill from upstream's
-  `claude-plugin/skills/aae` (its root `skills/aae` is symlinks, which the installer
+  `directory-plugin/skills/aae` (its root `skills/aae` is symlinks, which the installer
   rejects); Claude Code and OMP get the main `AAE.md` through the plugin. The PDF
   report needs Python 3 and LaTeX (`latexmk`); without them you still get the patches.
 - **OMP and Claude plugins**: OMP can also load plugins installed by Claude Code if
   its `claude-plugins` source is turned on. Leave it off so OMP uses only its own
   installs and nothing loads twice.
-- **research**: `deep-research` is a modified copy of Google's demolab skill
+- **general**: `deep-research` is a modified copy of Google's demolab skill
   (Apache-2.0; licence and change note are in the skill folder). It names each
   harness's general-purpose subagent instead of Gemini's; check upstream now and then
   for changes worth porting.
@@ -85,7 +119,7 @@ harnesses I need to restart to pick up new skills or plugins.
 ```
 
 Harness names: `claude` = Claude Code, `codex` = Codex, `omp` = Oh My Pi. Group names
-are in the first table above. For example:
+are in the tables above. For example:
 
 ```text
 Install these groups from my agent toolkit (https://github.com/DavidSamuell/agent-toolkit):
@@ -211,10 +245,21 @@ first to see what would go) to drop it; a copy another recorded binding still ne
 stays. If the skill moved to another group, install that group afterwards. When a
 skill moves from an external group into a local one, other commands report a name
 clash until `update` has refreshed the external checkout; `update` does that first.
-Removing a whole group is still rejected: uninstall it using a checkout that still
-contains its source first.
+If a whole group is gone from the toolkit, `update` stops and names it: run
+`uninstall --group <name>` for it, then install the group its skills moved to, if any.
 
-`status` reports selections and detects source/copy/link drift. `doctor` also
+`research` was merged into `general`. On a machine that has `research` installed, run
+this once after `git pull`, listing the harnesses you use:
+
+```bash
+python3 manage.py uninstall --group research
+python3 manage.py update
+python3 manage.py install --group general --agent codex --agent omp --agent claude
+python3 manage.py doctor
+```
+
+`status` reports selections and detects source/copy/link drift, including an external
+group whose skills folder has moved or emptied upstream. `doctor` also
 validates manifests and ownership records. Both return nonzero for detected drift
 or invalid input; commands return zero on success. An available Git HEAD is recorded
 alongside source paths and content/mode hashes; an uncommitted initial checkout has
@@ -271,14 +316,12 @@ bootstrap.sh                    Fresh-machine entry point (prerequisites, clone,
 manage.py                       Stdlib installer CLI
 groups/general/group.json       Group description and explicit skill names
 groups/general/skills/
+  deep-research/SKILL.md, LICENSE
   using-git-worktrees/SKILL.md
 groups/spartan-hpc/group.json   Group description and explicit skill names
 groups/spartan-hpc/skills/
   spartan-cpu-jobs/SKILL.md
   spartan-gpu-jobs/SKILL.md
-groups/research/group.json      Group description and explicit skill names
-groups/research/skills/
-  deep-research/SKILL.md, LICENSE
 groups/ui-skills/group.json     Group description and explicit skill names
 groups/ui-skills/skills/
   frontend-ui-engineering/SKILL.md, LICENSE, references/

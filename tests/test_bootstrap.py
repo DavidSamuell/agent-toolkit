@@ -58,7 +58,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.target / "manage.py").is_file())
         skills = self.home / ".agents" / "skills"
-        self.assertEqual(sorted(p.name for p in skills.iterdir()), ["using-git-worktrees"])
+        self.assertEqual(sorted(p.name for p in skills.iterdir()), ["deep-research", "using-git-worktrees"])
         self.assertIn("Doctor: no manifest", result.stdout)
 
     def test_without_terminal_or_yes_stops_after_dry_run(self):

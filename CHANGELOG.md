@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Merged the `research` group into `general`, which now ships `deep-research` and
+  `using-git-worktrees`. Machines with `research` installed need a one-time
+  `uninstall --group research`, `update` and `install --group general` (see the README).
+- Fixed `aae` on Codex, which installed nothing after upstream moved its self-contained
+  skill from `claude-plugin/skills` to `directory-plugin/skills`.
+- `install` and `update` now stop, and `status`/`doctor` report it, when an external
+  group's skills folder is missing or empty; before, this passed as a healthy install.
+- The error for a group that is gone from the toolkit now names the `uninstall` to run.
+- README: groups are listed under headings, with a rule for when to add a new group.
+- Added 4 tests for moved skills folders and merged groups.
 - Added the local `ui-skills` group: `frontend-ui-engineering` (moved from the
   agent-skills fork, now with its accessibility checklist bundled) and `extract-taste`
   (copied from ibelick/skills, MIT).
