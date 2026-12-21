@@ -90,6 +90,42 @@ FAKE_OMP = textwrap.dedent(
 )
 
 
+FAKE_CODEX = textwrap.dedent(
+    """\
+    #!/usr/bin/env python3
+    # Minimal stand-in for the `codex plugin` CLI and its --json output shapes.
+    import json, os, sys
+    state_path = os.environ["FAKE_CODEX_STATE"]
+    try:
+        state = json.load(open(state_path))
+    except FileNotFoundError:
+        state = {"marketplaces": [], "plugins": [], "calls": []}
+    args = [a for a in sys.argv[1:] if a != "--json"]
+    state["calls"].append(args)
+    def save():
+        json.dump(state, open(state_path, "w"))
+    if args[:3] == ["plugin", "marketplace", "list"]:
+        print(json.dumps({"marketplaces": [{"name": n, "root": "/tmp/" + n} for n in state["marketplaces"]]}))
+    elif args[:2] == ["plugin", "list"]:
+        print(json.dumps({"installed": [{"pluginId": p, "name": p.split("@")[0],
+                                         "marketplaceName": p.split("@")[1], "enabled": True}
+                                        for p in state["plugins"]], "available": []}))
+    elif args[:3] == ["plugin", "marketplace", "add"]:
+        state["marketplaces"].append(os.environ["FAKE_MARKETPLACE_NAME"])
+    elif args[:3] == ["plugin", "marketplace", "upgrade"]:
+        pass
+    elif args[:3] == ["plugin", "marketplace", "remove"]:
+        state["marketplaces"].remove(args[3])
+    elif args[:2] == ["plugin", "add"]:
+        if args[2] not in state["plugins"]:
+            state["plugins"].append(args[2])
+    elif args[:2] == ["plugin", "remove"]:
+        state["plugins"].remove(args[2])
+    save()
+    """
+)
+
+
 class ExternalGroupTests(unittest.TestCase):
     """External groups: Git checkouts plus per-harness install methods.
 
@@ -114,6 +150,10 @@ class ExternalGroupTests(unittest.TestCase):
         fake_omp = self.bin / "omp"
         fake_omp.write_text(FAKE_OMP, encoding="utf-8")
         fake_omp.chmod(0o755)
+        self.codex_state = self.base / "codex-state.json"
+        fake_codex = self.bin / "codex"
+        fake_codex.write_text(FAKE_CODEX, encoding="utf-8")
+        fake_codex.chmod(0o755)
 
         self.skills_upstream = self._make_upstream("skills-upstream", {
             "skills/alpha-skill/SKILL.md": self._skill("alpha-skill"),
@@ -232,6 +272,8 @@ class ExternalGroupTests(unittest.TestCase):
         env["FAKE_CLAUDE_STATE"] = str(self.claude_state)
         env["AGENT_TOOLKIT_OMP"] = str(self.bin / "omp")
         env["FAKE_OMP_STATE"] = str(self.omp_state)
+        env["AGENT_TOOLKIT_CODEX"] = str(self.bin / "codex")
+        env["FAKE_CODEX_STATE"] = str(self.codex_state)
         env["FAKE_MARKETPLACE_NAME"] = "lifecycle-market"
         return subprocess.run(
             [sys.executable, str(self.repo / "manage.py"), "--home", str(self.home)] + [str(a) for a in args],
@@ -383,6 +425,72 @@ class ExternalGroupTests(unittest.TestCase):
     def test_missing_omp_cli_stops_before_any_clone(self):
         (self.bin / "omp").unlink()
         result = self._run("install", "--group", "ompplug", "--agent", "omp")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not found on PATH", result.stderr)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    # ---------- codex-plugin method ----------
+
+    def _codex(self):
+        return json.loads(self.codex_state.read_text()) if self.codex_state.exists() else {"calls": []}
+
+    def _codex_group(self):
+        self._write_fixture({"guards": {
+            "name": "guards",
+            "description": "Hooks shipped as plugins for Claude Code and Codex.",
+            "external": {
+                "repository": str(self.plugin_upstream), "ref": "main",
+                "checkout": "managed", "sync": "ff-only",
+                "agents": {
+                    "claude": {"method": "claude-plugin", "marketplace": "owner/lifecycle",
+                               "marketplace_name": "lifecycle-market", "plugin": "guards@lifecycle-market"},
+                    "codex": {"method": "codex-plugin", "marketplace": "owner/lifecycle",
+                              "marketplace_name": "lifecycle-market", "plugin": "guards@lifecycle-market"},
+                },
+            },
+        }})
+
+    def test_codex_plugin_install_is_idempotent_and_uninstalls(self):
+        self._codex_group()
+        result = self._ok("install", "--group", "guards", "--agent", "codex")
+        self.assertIn("/hooks", result.stdout)
+        state = self._codex()
+        self.assertEqual(state["plugins"], ["guards@lifecycle-market"])
+        self.assertIn(["plugin", "marketplace", "add", "owner/lifecycle"], state["calls"])
+        self.assertFalse((self.home / ".agents" / "skills" / "gamma-skill").exists(),
+                         "codex gets the plugin, not skill copies")
+        self._ok("status")
+
+        self._ok("install", "--group", "guards", "--agent", "codex")
+        adds = [c for c in self._codex()["calls"] if c[:2] == ["plugin", "add"]]
+        self.assertEqual(len(adds), 1)
+
+        self._ok("uninstall", "--group", "guards", "--agent", "codex")
+        state = self._codex()
+        self.assertEqual(state["plugins"], [])
+        self.assertEqual(state["marketplaces"], [])
+
+    def test_codex_plugin_update_upgrades_marketplace_and_reinstalls(self):
+        self._codex_group()
+        self._ok("install", "--group", "guards", "--agent", "codex", "--agent", "claude")
+        self._ok("update")
+        calls = self._codex()["calls"]
+        self.assertIn(["plugin", "marketplace", "upgrade", "lifecycle-market"], calls)
+        self.assertEqual(len([c for c in calls if c[:2] == ["plugin", "add"]]), 2)
+        self.assertEqual(self._claude()["plugins"], ["guards@lifecycle-market"])
+
+    def test_status_reports_missing_codex_plugin(self):
+        self._codex_group()
+        self._ok("install", "--group", "guards", "--agent", "codex")
+        self.codex_state.write_text(json.dumps({"marketplaces": [], "plugins": [], "calls": []}))
+        result = self._run("status")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("codex plugin not installed", result.stdout)
+
+    def test_missing_codex_cli_stops_before_any_clone(self):
+        self._codex_group()
+        (self.bin / "codex").unlink()
+        result = self._run("install", "--group", "guards", "--agent", "codex")
         self.assertEqual(result.returncode, 2)
         self.assertIn("not found on PATH", result.stderr)
         self.assertEqual(list(self.home.iterdir()), [])
@@ -586,6 +694,7 @@ class ExternalGroupTests(unittest.TestCase):
             {"codex": {"method": "claude-plugin", "marketplace": "a/b", "marketplace_name": "m", "plugin": "p@m"}},
             {"claude": {"method": "omp-plugin", "marketplace": "a/b", "marketplace_name": "m", "plugin": "p@m"}},
             {"omp": {"method": "omp-plugin", "marketplace": "a/b", "marketplace_name": "m", "plugin": "p@other"}},
+            {"claude": {"method": "codex-plugin", "marketplace": "a/b", "marketplace_name": "m", "plugin": "p@m"}},
             {"codex": {"method": "teleport"}},
             {"codex": {"method": "skills", "path": "../outside"}},
         ]

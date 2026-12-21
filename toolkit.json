@@ -8,6 +8,8 @@
     "agent-skills",
     "llm-wiki",
     "aae",
-    "dspy"
+    "dspy",
+    "guard-pack",
+    "agent-guards"
   ]
 }

@@ -47,6 +47,14 @@ An external group's `group.json` has an `external` block instead of a `skills` l
     bump); `uninstall` removes both. Already-present items are skipped. OMP reads
     Claude's `.claude-plugin/marketplace.json`, so the same marketplace, names and
     plugin id work for both harnesses.
+  - `codex-plugin` (codex only): the same marketplace model through `codex plugin …`.
+    `install` adds the marketplace and runs `codex plugin add`; `update` runs
+    `codex plugin marketplace upgrade` and `codex plugin add` again, which reinstalls
+    from the refreshed marketplace; `uninstall` runs `codex plugin remove` and removes
+    the marketplace. Codex has no scopes. It reads Claude's
+    `.claude-plugin/marketplace.json`, and installs a plugin only if the plugin folder has
+    a `.codex-plugin/plugin.json`. Codex runs plugin hooks only after you approve them in
+    `/hooks`, and again after every update; the installer prints that reminder.
   - `script`: runs the repository's own setup command in the checkout on `install`
     and `update`. Scripts have no uninstaller, so `uninstall` refuses and prints the
     manual steps from `uninstall_note`; after doing them, `uninstall --skip-native`
@@ -101,9 +109,9 @@ clash that survives the refresh still fails.
 4. For the `skills` method, point `path` at a folder of `<skill>/SKILL.md` directories
    with no symlinks; the installer rejects source symlinks. Skill names must be unique
    across all groups.
-5. For `claude-plugin` and `omp-plugin`, take `marketplace_name` from the upstream
+5. For `claude-plugin`, `omp-plugin` and `codex-plugin`, take `marketplace_name` from the upstream
    `.claude-plugin/marketplace.json` (`name`), and set `plugin` to `<plugin>@<marketplace_name>`.
-   Use the same values for both harnesses.
+   Use the same values for every harness.
 6. Check it in an isolated home before committing:
 
    ```bash

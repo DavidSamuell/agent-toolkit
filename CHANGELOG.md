@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Added the `codex-plugin` external method: installs a marketplace plugin with
+  `codex plugin …` (idempotent install, `marketplace upgrade` plus reinstall on update,
+  remove on uninstall, status checks), and reminds you to approve the plugin's hooks in
+  Codex's `/hooks`. Added 4 offline tests.
+- Added the `guard-pack` group (karanb192/claude-code-hooks): seven guard hooks in one
+  plugin for Claude Code and Codex.
+- Added the `agent-guards` group, this repository's own plugin under
+  `plugins/agent-guards`, served from a one-plugin marketplace at the repository root:
+  `repo-guard` (scans a GitHub repo before a clone or fork, asks before code runs inside
+  the clone, asks before a dev server listens beyond loopback), `stop-gate` (sends the
+  agent back while `scripts/check.sh` fails, up to three times), the `stop-gate-setup`
+  skill, and `baseline/apply_baseline.py`, which merges a user-level security baseline
+  into Claude Code and Codex settings. Added 29 offline tests.
+- README: new Guardrails heading for the two hook groups.
+- `deep-research`: research in one context by default and fan out only for independent
+  tracks; workers report the facts only they found first; count independent sources, not
+  repeats; check each key claim against its quoted passage before writing; optional
+  cheaper workers under a stronger lead.
+
 - Merged the `research` group into `general`, which now ships `deep-research` and
   `using-git-worktrees`. Machines with `research` installed need a one-time
   `uninstall --group research`, `update` and `install --group general` (see the README).
