@@ -24,6 +24,7 @@ my agent tools on a fresh machine, for Codex, OMP and Claude Code.
 | --- | --- | --- |
 | `aae` | Agentic Algorithm Engineering: an autonomous optimisation loop on existing code. You agree the benchmark, metric, correctness checks and budget; the agent then tests one falsifiable hypothesis per experiment, keeps or discards it, and leaves one patch per accepted change plus a PDF report. Claude Code gets `/aae:aae`. | You have a measurable benchmark (running time, memory, cost, WER) and want an agent to improve an existing code base or pipeline step by step. Not for broad hyperparameter sweeps; use Optuna or similar for those. |
 | `dspy` | 22 DSPy skills: designing signatures and modules, RAG and ReAct agents, evaluation, and prompt and few-shot optimizers (MIPROv2, GEPA, SIMBA, BootstrapFewShot, optimizer selection), through to fine-tuning and deployment. | Your LLM pipeline is, or can be, written in DSPy, and you want to optimise its prompts against a metric and a set of labelled examples instead of hand-tuning them. |
+| `meta-harness` | [Stanford's Meta-Harness](https://github.com/stanford-iris-lab/meta-harness): a coding agent repeatedly rewrites the code around a fixed LLM (prompts, retrieval, memory, tool logic, orchestration), reading every past version's code, scores and full traces, while a separate evaluator scores each one. Bundles Stanford's onboarding guide and starter loop. | Your RAG system, agent or LLM classifier has an evaluation set, and you want an agent to improve the whole pipeline, not only its prompts. For DSPy prompts use `dspy`; for ordinary code with a benchmark use `aae`. |
 
 ### Knowledge
 
@@ -63,6 +64,7 @@ machine. The headings above only organise this README; the installer does not kn
 | `general` | local | this repository | skills | skills | skills |
 | `spartan-hpc` | local | this repository | skills | skills | skills |
 | `ui-skills` | local | this repository | skills | skills | skills |
+| `meta-harness` | local | this repository, bundling files from [stanford-iris-lab/meta-harness](https://github.com/stanford-iris-lab/meta-harness) | skills | skills | skills |
 | `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin |
 | `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script |
 | `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin |
@@ -124,6 +126,12 @@ Group notes:
   where its sandbox can't run (pass `--no-sandbox` there).
 - **dspy**: the skills only teach the agent DSPy; the project still needs
   `pip install dspy`. They target DSPy 3.2.x, so check APIs against newer releases.
+- **meta-harness**: a local group because upstream ships no installable skill. `SKILL.md`
+  is ours; `ONBOARDING.md` and `template/` are unmodified copies (MIT, upstream `58628b7`),
+  so check upstream now and then. Agents must copy `template/` into a project before
+  running it, since files written in the installed copy count as drift. Its built-in
+  Claude Code proposer turns permission prompts off and its Codex proposer cannot write
+  files; the skill gives safer commands. Upstream calls the code lightly tested.
 
 ## Install by asking an agent
 
@@ -359,6 +367,9 @@ groups/ui-skills/group.json     Group description and explicit skill names
 groups/ui-skills/skills/
   frontend-ui-engineering/SKILL.md, LICENSE, references/
   extract-taste/SKILL.md, LICENSE, measure.mjs, canvas/
+groups/meta-harness/group.json  Group description and explicit skill names
+groups/meta-harness/skills/
+  meta-harness/SKILL.md, LICENSE, ONBOARDING.md, template/
 groups/agent-skills/group.json  External: agent-skills fork (skills + Claude plugin)
 groups/llm-wiki/group.json      External: llm-wiki via its setup.sh
 groups/aae/group.json           External: Agentic Algorithm Engineering (skill + Claude plugin)
@@ -372,6 +383,7 @@ tests/test_installation.py       Isolated behavior and rollback tests
 tests/test_external_groups.py    External checkouts, plugin and script methods (offline)
 tests/test_bootstrap.py          bootstrap.sh clone, confirmation and selection (offline)
 tests/test_agent_guards.py       repo-guard, stop-gate and the baseline script (offline)
+tests/test_meta_harness.py       meta-harness starter loop, run from a copy (offline)
 ```
 
 To add a skills group, create `groups/<group>/group.json`, put its skill directories
