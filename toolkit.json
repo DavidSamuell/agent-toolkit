@@ -9,6 +9,7 @@
     "llm-wiki",
     "aae",
     "dspy",
+    "langfuse",
     "guard-pack",
     "agent-guards"
   ]

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the `langfuse` group (langfuse/skills): `langfuse` and `migrate-to-langfuse`,
+  installed as skill copies for Codex, OMP and Claude Code.
 - Added the `codex-plugin` external method: installs a marketplace plugin with
   `codex plugin …` (idempotent install, `marketplace upgrade` plus reinstall on update,
   remove on uninstall, status checks), and reminds you to approve the plugin's hooks in

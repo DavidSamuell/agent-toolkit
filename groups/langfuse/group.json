@@ -1,0 +1,24 @@
+{
+  "name": "langfuse",
+  "description": "Langfuse skills (langfuse/skills): trace, evaluate and debug LLM apps, manage prompts and datasets, and migrate to Langfuse from another platform",
+  "external": {
+    "repository": "https://github.com/langfuse/skills.git",
+    "ref": "main",
+    "checkout": "managed",
+    "sync": "ff-only",
+    "agents": {
+      "claude": {
+        "method": "skills",
+        "path": "skills"
+      },
+      "codex": {
+        "method": "skills",
+        "path": "skills"
+      },
+      "omp": {
+        "method": "skills",
+        "path": "skills"
+      }
+    }
+  }
+}
