@@ -10,6 +10,7 @@
     "aae",
     "dspy",
     "meta-harness",
+    "langfuse",
     "guard-pack",
     "agent-guards"
   ]

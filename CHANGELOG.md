@@ -12,6 +12,8 @@
   parallel isolated candidates, train and development gates, spending, time and edit
   limits, an append-only record, one held-out test and a patch for human review. Includes
   a demo that needs no API key. Added 18 offline tests.
+- Added the `langfuse` group (langfuse/skills): `langfuse` and `migrate-to-langfuse`,
+  installed as skill copies for Codex, OMP and Claude Code.
 - Added the `codex-plugin` external method: installs a marketplace plugin with
   `codex plugin …` (idempotent install, `marketplace upgrade` plus reinstall on update,
   remove on uninstall, status checks), and reminds you to approve the plugin's hooks in
