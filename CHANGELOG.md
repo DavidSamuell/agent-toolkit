@@ -7,6 +7,11 @@
   loop bundled unmodified (stanford-iris-lab/meta-harness, MIT). The skill adds checks the
   starter loop lacks, such as hiding labels from candidates and safer proposer permissions.
   Added 3 offline tests.
+- Added `meta-harness-guarded` to the `meta-harness` group: our own implementation of the
+  controlled search described in deploy.co's June 2026 post. It has ranked hypotheses,
+  parallel isolated candidates, train and development gates, spending, time and edit
+  limits, an append-only record, one held-out test and a patch for human review. Includes
+  a demo that needs no API key. Added 18 offline tests.
 - Added the `codex-plugin` external method: installs a marketplace plugin with
   `codex plugin …` (idempotent install, `marketplace upgrade` plus reinstall on update,
   remove on uninstall, status checks), and reminds you to approve the plugin's hooks in

@@ -48,7 +48,8 @@ the judge rewards.
 
 If the pipeline is written in DSPy and only its prompts or few-shot examples should
 change, a DSPy optimizer is simpler. If the target is ordinary code with a performance
-benchmark, use Agentic Algorithm Engineering.
+benchmark, use Agentic Algorithm Engineering. If the pipeline is in production or shared,
+or the user needs budgets, an audit trail or parallel candidates, use `meta-harness-guarded`.
 
 ## 2. Write the spec
 
