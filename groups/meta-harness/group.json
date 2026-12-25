@@ -1,0 +1,5 @@
+{
+  "name": "meta-harness",
+  "description": "Meta-Harness: improve the code around a fixed LLM (prompts, retrieval, memory, orchestration) with coding agents that read past code, scores and traces. meta-harness is Stanford's simple loop; meta-harness-guarded adds ranking, gates, budgets, edit limits, a held-out test and human review",
+  "skills": ["meta-harness", "meta-harness-guarded"]
+}

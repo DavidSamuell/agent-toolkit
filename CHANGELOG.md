@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Added the local `meta-harness` group: a skill for running a Meta-Harness search (a coding
+  agent improves the code around a fixed LLM), with Stanford's onboarding guide and starter
+  loop bundled unmodified (stanford-iris-lab/meta-harness, MIT). The skill adds checks the
+  starter loop lacks, such as hiding labels from candidates and safer proposer permissions.
+  Added 3 offline tests.
+- Added `meta-harness-guarded` to the `meta-harness` group: our own implementation of the
+  controlled search described in deploy.co's June 2026 post. It has ranked hypotheses,
+  parallel isolated candidates, train and development gates, spending, time and edit
+  limits, an append-only record, one held-out test and a patch for human review. Includes
+  a demo that needs no API key. Added 18 offline tests.
 - Added the `langfuse` group (langfuse/skills): `langfuse` and `migrate-to-langfuse`,
   installed as skill copies for Codex, OMP and Claude Code.
 - Added the `codex-plugin` external method: installs a marketplace plugin with
