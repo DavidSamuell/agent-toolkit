@@ -1,0 +1,5 @@
+{
+  "name": "meta-harness",
+  "description": "Meta-Harness (stanford-iris-lab): search over the code around a fixed LLM (prompts, retrieval, memory, orchestration) with a coding agent that reads past code, scores and full traces",
+  "skills": ["meta-harness"]
+}

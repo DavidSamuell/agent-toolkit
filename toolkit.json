@@ -9,6 +9,7 @@
     "llm-wiki",
     "aae",
     "dspy",
+    "meta-harness",
     "guard-pack",
     "agent-guards"
   ]

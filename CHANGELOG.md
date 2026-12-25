@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added the local `meta-harness` group: a skill for running a Meta-Harness search (a coding
+  agent improves the code around a fixed LLM), with Stanford's onboarding guide and starter
+  loop bundled unmodified (stanford-iris-lab/meta-harness, MIT). The skill adds checks the
+  starter loop lacks, such as hiding labels from candidates and safer proposer permissions.
+  Added 3 offline tests.
 - Added the `codex-plugin` external method: installs a marketplace plugin with
   `codex plugin …` (idempotent install, `marketplace upgrade` plus reinstall on update,
   remove on uninstall, status checks), and reminds you to approve the plugin's hooks in
