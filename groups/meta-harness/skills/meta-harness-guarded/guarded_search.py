@@ -768,6 +768,8 @@ class Search:
     def close_round(self, number: int) -> None:
         """Promote at most one trial: the best development score among those that passed every gate."""
         passed = [t for t in self.trials.values() if t["round"] == number and t["status"] == "passed"]
+        order = [i for e in self.of("ranking") if e["round"] == number for i in e["dispatched"]]
+        passed.sort(key=lambda t: order.index(t["hypothesis"]["id"]))  # Ties go to the higher-ranked idea.
         winner = max(passed, key=lambda t: (t["splits"]["dev"]["score"], t["splits"]["train"]["score"]), default=None)
         if winner:
             self.record({"type": "promotion", "round": number, "trial": winner["id"], "replaces": self.frontier["id"]})

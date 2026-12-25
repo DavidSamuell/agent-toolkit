@@ -11,7 +11,7 @@
   controlled search described in deploy.co's June 2026 post. It has ranked hypotheses,
   parallel isolated candidates, train and development gates, spending, time and edit
   limits, an append-only record, one held-out test and a patch for human review. Includes
-  a demo that needs no API key. Added 18 offline tests.
+  a demo that needs no API key. Added 19 offline tests.
 - Added the `langfuse` group (langfuse/skills): `langfuse` and `migrate-to-langfuse`,
   installed as skill copies for Codex, OMP and Claude Code.
 - Added the `codex-plugin` external method: installs a marketplace plugin with

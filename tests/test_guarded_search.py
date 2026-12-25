@@ -83,6 +83,13 @@ class GuardedSearchTests(unittest.TestCase):
         self.assertEqual(self.trials()["r1t3"]["status"], "rejected")
         self.assertNotIn("dev", self.trials()["r1t3"]["splits"], "a training failure should skip the dev run")
 
+    def test_a_tie_goes_to_the_higher_ranked_idea_even_if_it_finishes_last(self):
+        self.patch_agent('if role == "builder" and "shipping" in Path(".mh/hypothesis.json").read_text():\n'
+                         '    import time; time.sleep(3)\n')
+        self.call("run", "--rounds", "1")
+        self.assertEqual([t for t in self.trials() if t != "seed"][-1], "r1t1")
+        self.assertEqual(self.events("round_finished")[0]["promoted"], "r1t1")
+
     def test_zero_rounds_scores_only_the_starting_version(self):
         self.call("run", "--rounds", "0")
         self.assertEqual(list(self.trials()), ["seed"])
