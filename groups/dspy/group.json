@@ -22,6 +22,10 @@
         "marketplace": "OmidZamani/dspy-skills",
         "marketplace_name": "dspy-skills-marketplace",
         "plugin": "dspy-skills@dspy-skills-marketplace"
+      },
+      "agy": {
+        "method": "skills",
+        "path": "skills"
       }
     }
   }

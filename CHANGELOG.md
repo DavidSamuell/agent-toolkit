@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added Antigravity CLI as a harness: `--agent agy`. It uses the managed copies in
+  `~/.agents/skills`, which `agy` 1.5.16 and newer reads, so it needs no links. Works with
+  the local groups plus `agent-skills`, `aae`, `dspy` and `langfuse`; `llm-wiki`,
+  `guard-pack` and `agent-guards` don't support it. Added 4 offline tests.
 - Added the local `meta-harness` group: a skill for running a Meta-Harness search (a coding
   agent improves the code around a fixed LLM), with Stanford's onboarding guide and starter
   loop bundled unmodified (stanford-iris-lab/meta-harness, MIT). The skill adds checks the

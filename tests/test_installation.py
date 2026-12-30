@@ -280,6 +280,24 @@ class InstallationTests(unittest.TestCase):
         self.assertTrue(self._link_resolves_to(omp_link, canonical))
         self.assertTrue(self._link_resolves_to(claude_link, canonical))
 
+    def test_agy_uses_the_canonical_copy_without_links(self):
+        self._ok(self._install("alpha", agents=("agy",)))
+        canonical = self._skill_path("alpha-skill")
+        self.assertTrue(canonical.is_dir())
+        self.assertFalse(canonical.is_symlink())
+        for folder in (".gemini", ".omp", ".claude"):
+            self.assertFalse((self.home / folder).exists(), folder)
+        self._ok(self._run("doctor", "--home", self.home))
+
+        self._ok(self._run("uninstall", "--group", "alpha", "--agent", "agy", "--home", self.home))
+        self.assertFalse(canonical.exists())
+
+    def test_removing_agy_keeps_a_copy_codex_still_uses(self):
+        self._ok(self._install("alpha", agents=("codex", "agy")))
+        self._ok(self._run("uninstall", "--group", "alpha", "--agent", "agy", "--home", self.home))
+        self.assertTrue(self._skill_path("alpha-skill").is_dir())
+        self._ok(self._run("status", "--home", self.home))
+
     # ---------- transaction and safety behavior ----------
 
     def test_conflict_preflight_prevents_partial_install(self):

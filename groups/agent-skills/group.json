@@ -22,6 +22,10 @@
         "marketplace": "DavidSamuell/agent-skills",
         "marketplace_name": "davidsamuell-agent-skills",
         "plugin": "agent-skills@davidsamuell-agent-skills"
+      },
+      "agy": {
+        "method": "skills",
+        "path": "skills"
       }
     }
   }
