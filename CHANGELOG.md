@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- agent-guards: skill-guard. repo-guard now also scans before `npx`/`bunx`/`pnpx`/`pnpm dlx`
+  `skills add|use|install|update|sync` and `claude`/`codex plugin marketplace add` or
+  `plugin install`, reads every `SKILL.md` and the scripts bundled in skill folders, and
+  blocks run-on-install instructions, decoded-and-eval'd code, `node_modules` inside a
+  skill and tunnel hosts. It asks for non-GitHub sources and when the skills CLI's audit is
+  turned off. Reads up to 100 files per repo, eight at a time. Added 11 offline tests.
+- agent-guards baseline: blocks reads of Docker, kube, gcloud, Azure, tea, glab and hub
+  credentials, and `apply_baseline.py --verify` checks that the guards really hold (pass,
+  FAIL or inconclusive per check) and warns below Claude Code 2.1.345. Added 3 offline tests.
 - Added the local `meta-harness` group: a skill for running a Meta-Harness search (a coding
   agent improves the code around a fixed LLM), with Stanford's onboarding guide and starter
   loop bundled unmodified (stanford-iris-lab/meta-harness, MIT). The skill adds checks the

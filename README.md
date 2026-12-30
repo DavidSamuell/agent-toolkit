@@ -40,7 +40,7 @@ These groups install hooks, not instructions: they run on every matching tool ca
 | Group | What it does | Use it when |
 | --- | --- | --- |
 | `guard-pack` | [karanb192's guard-pack](https://github.com/karanb192/claude-code-hooks/tree/main/plugins/guard-pack): seven guards in one hook. Blocks reads of secret files, dangerous commands (including `curl \| sh`), deleting or skipping tests, destructive git and `gh pr merge`, edits to its own installed config, and runaway subagent spawning. | Every machine. Start in ask mode for a week (see the group notes) so false positives show up as prompts, not blocks. |
-| `agent-guards` | This repository's own plugin. `repo-guard` scans a GitHub repo through the API before the agent clones or forks it (agent hooks, `.mcp.json`, VS Code folder-open tasks, devcontainer and npm install scripts, prompt injection and hidden characters in CLAUDE.md/AGENTS.md and rules, custom licences), asks before install, build or test commands run inside that clone, and asks before a dev server listens beyond loopback. `stop-gate` stops the agent ending its turn while the repo's `scripts/check.sh` fails. Also ships a settings baseline script. | Every machine. stop-gate only acts in repos that have a `scripts/check.sh` or `.agent-checks`; the `stop-gate-setup` skill writes one. |
+| `agent-guards` | This repository's own plugin. `repo-guard` scans a GitHub repo through the API before the agent clones or forks it, or installs skills or plugins from it (`npx skills add`, `claude`/`codex plugin marketplace add`; agent hooks, `.mcp.json`, VS Code folder-open tasks, devcontainer and npm install scripts, prompt injection and hidden characters in CLAUDE.md/AGENTS.md and rules, custom licences), asks before install, build or test commands run inside that clone, and asks before a dev server listens beyond loopback. `stop-gate` stops the agent ending its turn while the repo's `scripts/check.sh` fails. Also ships a settings baseline script. | Every machine. stop-gate only acts in repos that have a `scripts/check.sh` or `.agent-checks`; the `stop-gate-setup` skill writes one. |
 
 ### Compute
 
@@ -113,7 +113,7 @@ Group notes:
   guard blocks `gh pr merge` outright, so merge PRs yourself.
 - **agent-guards**: needs `python3`. The group's source is this repository, which is
   also a one-plugin marketplace (`.claude-plugin/marketplace.json`), so the toolkit
-  installs the plugin straight from GitHub. repo-guard reads up to 40 files per scanned
+  installs the plugin straight from GitHub. repo-guard reads up to 100 files per scanned
   repo through the GitHub API; it uses `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`
   when available, since anonymous calls are capped at 60 an hour. Owners you trust go in
   `~/.config/agent-guards/trusted-owners`, one per line, and are not scanned. After you
@@ -123,7 +123,9 @@ Group notes:
 - **Settings baseline** (from agent-guards, run once per machine, not by the installer):
   `python3 plugins/agent-guards/baseline/apply_baseline.py --agent claude --agent codex --dry-run`
   shows what it would add to `~/.claude/settings.json` and `~/.codex/config.toml`; run it
-  again without `--dry-run` to confirm and write. It only adds, never overwrites a value
+  again without `--dry-run` to confirm and write. Then ask the agent to run it with
+  `--verify`, which checks the guards really refuse credential reads, outside network,
+  and writes to the agent's own settings. It only adds, never overwrites a value
   you set, and backs up each file. The sandbox block makes Claude Code refuse to start
   where its sandbox can't run (pass `--no-sandbox` there).
 - **dspy**: the skills only teach the agent DSPy; the project still needs
