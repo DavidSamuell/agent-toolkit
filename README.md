@@ -1,7 +1,7 @@
 # agent-toolkit
 
 Personal, grouped agent customizations and the single entry point for setting up
-my agent tools on a fresh machine, for Codex, OMP and Claude Code.
+my agent tools on a fresh machine, for Codex, OMP, Claude Code and Antigravity CLI (`agy`).
 
 ## Groups
 
@@ -60,19 +60,19 @@ machine. The headings above only organise this README; the installer does not kn
 
 ### Where each group comes from
 
-| Group | Kind | Source | Codex | OMP | Claude Code |
-| --- | --- | --- | --- | --- | --- |
-| `general` | local | this repository | skills | skills | skills |
-| `spartan-hpc` | local | this repository | skills | skills | skills |
-| `ui-skills` | local | this repository | skills | skills | skills |
-| `meta-harness` | local | this repository, bundling files from [stanford-iris-lab/meta-harness](https://github.com/stanford-iris-lab/meta-harness) | skills | skills | skills |
-| `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin |
-| `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script |
-| `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin |
-| `dspy` | external | [OmidZamani/dspy-skills](https://github.com/OmidZamani/dspy-skills) | skills | plugin | plugin |
-| `langfuse` | external | [langfuse/skills](https://github.com/langfuse/skills) | skills | skills | skills |
-| `guard-pack` | external | [karanb192/claude-code-hooks](https://github.com/karanb192/claude-code-hooks) | plugin | not supported | plugin |
-| `agent-guards` | external | this repository's [`plugins/agent-guards`](plugins/agent-guards), through its own marketplace | plugin | not supported | plugin |
+| Group | Kind | Source | Codex | OMP | Claude Code | Antigravity CLI |
+| --- | --- | --- | --- | --- | --- | --- |
+| `general` | local | this repository | skills | skills | skills | skills |
+| `spartan-hpc` | local | this repository | skills | skills | skills | skills |
+| `ui-skills` | local | this repository | skills | skills | skills | skills |
+| `meta-harness` | local | this repository, bundling files from [stanford-iris-lab/meta-harness](https://github.com/stanford-iris-lab/meta-harness) | skills | skills | skills | skills |
+| `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin | skills |
+| `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script | not supported |
+| `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin | skills |
+| `dspy` | external | [OmidZamani/dspy-skills](https://github.com/OmidZamani/dspy-skills) | skills | plugin | plugin | skills |
+| `langfuse` | external | [langfuse/skills](https://github.com/langfuse/skills) | skills | skills | skills | skills |
+| `guard-pack` | external | [karanb192/claude-code-hooks](https://github.com/karanb192/claude-code-hooks) | plugin | not supported | plugin | not supported |
+| `agent-guards` | external | this repository's [`plugins/agent-guards`](plugins/agent-guards), through its own marketplace | plugin | not supported | plugin | not supported |
 
 Local groups ship their skills in this repository. External groups point at another
 Git repository and install it per harness (see [External groups](#external-groups)).
@@ -88,6 +88,14 @@ it gets the skills only. Codex runs a plugin's hooks only after you approve them
 
 Group notes:
 
+- **Antigravity CLI**: needs `agy` 1.5.16 or newer, the first version that reads
+  `~/.agents/skills` (run `agy update`). It gets skills only, not the plugins' slash
+  commands, reviewer personas or hooks. Call a skill by its own name, such as
+  `/spec-driven-development`, and run `/skills reload` in an open session after an install
+  or update. If you also install agent-skills with `agy plugin install`, its skills load twice.
+- **agent-skills on Codex and Antigravity CLI**: skill copies leave out the repository's shared
+  `references/` checklists, so links such as `../../references/ml-evaluation-checklist.md`
+  don't resolve there. The skills still work; Claude Code and OMP get the checklists.
 - **agent-skills**: in Claude Code and OMP, remove upstream `agent-skills@addy-agent-skills`
   first. Both plugins are named `agent-skills`, so their commands collide.
 - **aae**: Codex gets the self-contained skill from upstream's
@@ -156,14 +164,14 @@ The agent clones or updates the toolkit, shows you the plan, installs, and check
 ```text
 Install these groups from my agent toolkit (https://github.com/DavidSamuell/agent-toolkit):
   Groups:    <GROUPS, e.g. aae, dspy — or "all">
-  Harnesses: <HARNESSES, e.g. claude, codex, omp>
+  Harnesses: <HARNESSES, e.g. claude, codex, omp, agy>
 
 1. If ~/agent-toolkit does not exist, clone it. It is private, so use
    `gh repo clone DavidSamuell/agent-toolkit ~/agent-toolkit` (or SSH if gh is not
    signed in). If it exists, run `git -C ~/agent-toolkit pull --ff-only`.
 2. In ~/agent-toolkit, run `python3 manage.py list`. Check that every group exists
    and supports every harness I asked for; tell me about any that do not (llm-wiki
-   has no Codex support) and leave those out.
+   has no Codex or Antigravity support) and leave those out.
 3. Run `python3 manage.py install --group <g> ... --agent <h> ... --dry-run`
    (or `--all` for all groups), show me the plan, and wait for my OK.
 4. Run the same command without --dry-run, then `python3 manage.py doctor`, and report
@@ -174,8 +182,8 @@ move, overwrite or delete existing skills to get past it. At the end, tell me wh
 harnesses I need to restart to pick up new skills or plugins.
 ```
 
-Harness names: `claude` = Claude Code, `codex` = Codex, `omp` = Oh My Pi. Group names
-are in the tables above. For example:
+Harness names: `claude` = Claude Code, `codex` = Codex, `omp` = Oh My Pi,
+`agy` = Antigravity CLI. Group names are in the tables above. For example:
 
 ```text
 Install these groups from my agent toolkit (https://github.com/DavidSamuell/agent-toolkit):
@@ -221,18 +229,19 @@ python3 manage.py doctor
 ```
 
 `--all` installs every group for every harness it supports, so llm-wiki is skipped for
-Codex. External groups need `git`, plus the harness CLI (`claude` / `omp`) for plugin
+Codex and Antigravity CLI. External groups need `git`, plus the harness CLI (`claude` / `omp`) for plugin
 installs and `bash` plus the target CLI for llm-wiki's setup script. GitHub access to
 the private llm-wiki repository uses your normal Git credentials.
 
 ## Install
 
 Requires Python 3.8+ on Linux with a writable home directory; no third-party Python
-packages. Codex, OMP and Claude Code have different discovery paths:
+packages. The harnesses have different discovery paths:
 
 | Harness | Installed location |
 | --- | --- |
 | Codex | Managed copy at `~/.agents/skills/<skill>/` |
+| Antigravity CLI (`agy` 1.5.16+) | The same managed copy at `~/.agents/skills/<skill>/` |
 | OMP | Per-skill link at `~/.omp/agent/skills/<skill>` to the managed copy |
 | Claude Code | Per-skill link at `~/.claude/skills/<skill>` to the managed copy |
 
@@ -250,7 +259,8 @@ Choose only the harnesses you use; repeat `--agent` and `--group` to select seve
 `install --all --agent omp` explicitly enables every currently listed group for
 OMP. Repeated install is idempotent; adding selections preserves existing ones.
 Installing for OMP or Claude also creates the canonical copy in Codex's discovery
-path, so Codex can see it even without a recorded Codex binding. A binding controls
+path, which Antigravity CLI also reads, so both can see it even without a recorded
+binding. A binding controls
 ownership and retention, not isolation between harnesses sharing that directory.
 
 For an isolated installation, add `--home /absolute/path` before or after the
@@ -436,5 +446,6 @@ has also been exercised with the real Spartan skill files in an isolated home,
 including source changes, checkout-source removal, and selective/full uninstall.
 
 Discovery references: [Codex skills](https://developers.openai.com/codex/skills),
+[Antigravity skills](https://antigravity.google/docs/skills/),
 [Claude Code skills](https://code.claude.com/docs/en/skills). Spartan primary sources
 are linked in each skill.

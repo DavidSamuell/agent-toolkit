@@ -29,7 +29,9 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 
 SCHEMA_VERSION = 1
-AGENTS = ("codex", "omp", "claude")
+AGENTS = ("codex", "omp", "claude", "agy")
+# Codex and Antigravity CLI (agy 1.5.16+) read the canonical ~/.agents/skills copies
+# directly; only these harnesses need a per-skill link.
 COMPAT_AGENTS = ("omp", "claude")
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 STATE_RELATIVE = Path(".local") / "state" / "agent-toolkit"
@@ -924,7 +926,7 @@ def _compat(home: Path, agent: str, skill: str) -> Path:
         return home / ".omp" / "agent" / "skills" / skill
     if agent == "claude":
         return home / ".claude" / "skills" / skill
-    raise ToolkitError("codex has no compatibility link")
+    raise ToolkitError("%s has no compatibility link" % agent)
 
 
 def _link_points_to(path: Path, target: Path) -> bool:
@@ -1729,7 +1731,7 @@ def _normalise_home_args(argv: Sequence[str]) -> Tuple[Optional[str], List[str]]
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="manage.py",
-        description="Safely install agent-toolkit groups (local skills and external tools) for Codex, OMP and Claude Code.",
+        description="Safely install agent-toolkit groups (local skills and external tools) for Codex, OMP, Claude Code and Antigravity CLI.",
     )
     parser.add_argument("--home", help="target HOME (accepted before or after the command)")
     commands = parser.add_subparsers(dest="command", required=True)

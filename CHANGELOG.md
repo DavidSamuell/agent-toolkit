@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added Antigravity CLI as a harness: `--agent agy`. It uses the managed copies in
+  `~/.agents/skills`, which `agy` 1.5.16 and newer reads, so it needs no links. Works with
+  the local groups plus `agent-skills`, `aae`, `dspy` and `langfuse`; `llm-wiki`,
+  `guard-pack` and `agent-guards` don't support it. Added 4 offline tests.
 - Opus 5.6 tune-up: the all-caps MUST lines in `using-git-worktrees` and `spartan-gpu-jobs`
   are plain sentences now; newer models over-apply shouted rules.
 - meta-harness-guarded: a `rules` list in `mh.json` (defaults: model and decoding fixed, no

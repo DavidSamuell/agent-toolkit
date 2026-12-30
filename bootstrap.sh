@@ -22,7 +22,7 @@ SELECTED_GROUPS=()
 
 usage() {
   cat <<'EOF'
-Usage: bootstrap.sh --agent <codex|omp|claude> [--agent ...] [options]
+Usage: bootstrap.sh --agent <codex|omp|claude|agy> [--agent ...] [options]
 
 Options:
   --agent NAME   Harness to install for (repeatable, required)
@@ -62,7 +62,7 @@ main() {
 
   [[ ${#AGENTS[@]} -gt 0 ]] || { usage >&2; die "at least one --agent is required"; }
   for agent in "${AGENTS[@]}"; do
-    case "$agent" in codex|omp|claude) ;; *) die "unknown agent: $agent (use codex, omp or claude)" ;; esac
+    case "$agent" in codex|omp|claude|agy) ;; *) die "unknown agent: $agent (use codex, omp, claude or agy)" ;; esac
   done
 
   # ---------- prerequisites ----------

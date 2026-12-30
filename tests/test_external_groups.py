@@ -312,6 +312,15 @@ class ExternalGroupTests(unittest.TestCase):
         self.assertFalse(any(canonical.iterdir()))
         self.assertTrue(self.checkout.is_dir(), "checkouts are sources and are kept")
 
+    def test_shipped_groups_offer_agy_where_codex_gets_skills(self):
+        for manifest in sorted((PROJECT_ROOT / "groups").glob("*/group.json")):
+            agents = json.loads(manifest.read_text()).get("external", {}).get("agents")
+            if agents is None:
+                continue
+            codex = agents.get("codex", {})
+            expected = codex if codex.get("method") == "skills" else None
+            self.assertEqual(agents.get("agy"), expected, manifest.parent.name)
+
     def test_dry_run_creates_nothing(self):
         result = self._ok("install", "--group", "lifecycle", "--agent", "codex", "--dry-run")
         self.assertIn("would run: git clone", result.stdout)

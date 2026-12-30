@@ -22,6 +22,7 @@ An external group's `group.json` has an `external` block instead of a `skills` l
                  "marketplace_name": "davidsamuell-agent-skills",
                  "plugin": "agent-skills@davidsamuell-agent-skills"},
       "codex": {"method": "skills", "path": "skills"},
+      "agy": {"method": "skills", "path": "skills"},
       "omp": {"method": "omp-plugin", "marketplace": "DavidSamuell/agent-skills",
               "marketplace_name": "davidsamuell-agent-skills",
               "plugin": "agent-skills@davidsamuell-agent-skills"}
@@ -39,7 +40,8 @@ An external group's `group.json` has an `external` block instead of a `skills` l
 - **methods**, one per harness. A harness missing from `agents` is unsupported, and
   installing it is refused:
   - `skills`: every `<path>/<skill>/SKILL.md` in the checkout goes through the same
-    managed-copy, ownership, drift and rollback rules as local skills.
+    managed-copy, ownership, drift and rollback rules as local skills. This is the only
+    method for `agy` (Antigravity CLI), and all `skills` harnesses in a group share one path.
   - `claude-plugin` (claude only) and `omp-plugin` (omp only): add the marketplace and
     install the plugin at user scope with the harness's own CLI (`claude plugin …` /
     `omp plugin …`); `update` refreshes the marketplace and updates the plugin (OMP's

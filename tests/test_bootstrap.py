@@ -61,6 +61,12 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in skills.iterdir()), ["deep-research", "using-git-worktrees"])
         self.assertIn("Doctor: no manifest", result.stdout)
 
+    def test_accepts_agy(self):
+        result = self._run("--repo", str(self.upstream), "--dir", str(self.target),
+                           "--agent", "agy", "--group", "general", "--yes")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.home / ".agents" / "skills" / "deep-research").is_dir())
+
     def test_without_terminal_or_yes_stops_after_dry_run(self):
         result = self._run("--repo", str(self.upstream), "--dir", str(self.target), "--agent", "omp")
         self.assertEqual(result.returncode, 0, result.stderr)

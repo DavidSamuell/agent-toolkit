@@ -18,6 +18,10 @@
       "omp": {
         "method": "skills",
         "path": "skills"
+      },
+      "agy": {
+        "method": "skills",
+        "path": "skills"
       }
     }
   }

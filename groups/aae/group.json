@@ -22,6 +22,10 @@
         "marketplace": "CHSZLab/AgenticAlgorithmEngineering",
         "marketplace_name": "aae",
         "plugin": "aae@aae"
+      },
+      "agy": {
+        "method": "skills",
+        "path": "directory-plugin/skills"
       }
     }
   }
