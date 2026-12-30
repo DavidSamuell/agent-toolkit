@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Opus 5.6 tune-up: the all-caps MUST lines in `using-git-worktrees` and `spartan-gpu-jobs`
+  are plain sentences now; newer models over-apply shouted rules.
+- meta-harness-guarded: a `rules` list in `mh.json` (defaults: model and decoding fixed, no
+  lowering input quality, no detecting the evaluation, no new network access or
+  dependencies, no hardcoded answers), shown to the proposer and builder. Each round a fresh
+  read-only agent audits every gate-passing candidate against the rules (`audit`, on by
+  default; no reply means no promotion). The evaluator can report `observed` settings
+  (model ID, image size), and a candidate that changes them is rejected. `REPORT.md` shows
+  the development gain beside the test gain and lists rule breakers. The skill now says to
+  freeze the whole evaluator, split judge calibration by conversation and report per-failure
+  TPR and TNR. Runs started with the previous version need a new run folder. Added 5 tests.
+- agent-guards: skill-guard. repo-guard now also scans before `npx`/`bunx`/`pnpx`/`pnpm dlx`
+  `skills add|use|install|update|sync` and `claude`/`codex plugin marketplace add` or
+  `plugin install`, reads every `SKILL.md` and the scripts bundled in skill folders, and
+  blocks run-on-install instructions, decoded-and-eval'd code, `node_modules` inside a
+  skill and tunnel hosts. It asks for non-GitHub sources and when the skills CLI's audit is
+  turned off. Reads up to 100 files per repo, eight at a time. Added 11 offline tests.
+- agent-guards baseline: blocks reads of Docker, kube, gcloud, Azure, tea, glab and hub
+  credentials, and `apply_baseline.py --verify` checks that the guards really hold (pass,
+  FAIL or inconclusive per check) and warns below Claude Code 2.1.345. Added 3 offline tests.
 - Added the local `meta-harness` group: a skill for running a Meta-Harness search (a coding
   agent improves the code around a fixed LLM), with Stanford's onboarding guide and starter
   loop bundled unmodified (stanford-iris-lab/meta-harness, MIT). The skill adds checks the

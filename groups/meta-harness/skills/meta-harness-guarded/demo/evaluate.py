@@ -6,7 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-RUNNER = "import json,sys; from harness.classify import predict; print(json.dumps([predict(t) for t in json.load(sys.stdin)]))"
+RUNNER = ("import json,sys; import harness.classify as h; "
+          "print(json.dumps({'predictions': [h.predict(t) for t in json.load(sys.stdin)], 'model': getattr(h, 'MODEL', None)}))")
 
 parser = argparse.ArgumentParser()
 for name in ("candidate", "split", "out", "traces"):
@@ -21,7 +22,8 @@ items = [json.loads(line) for line in (folder / (args.split + ".jsonl")).read_te
 environment = {key: value for key, value in os.environ.items() if key != "DEMO_TEST_DATA"}
 done = subprocess.run([sys.executable, "-c", RUNNER], cwd=args.candidate, env=environment, check=True,
                       input=json.dumps([item["text"] for item in items]), stdout=subprocess.PIPE, universal_newlines=True)
-predictions = json.loads(done.stdout)
+reply = json.loads(done.stdout)
+predictions = reply["predictions"]
 assert len(predictions) == len(items)
 
 right = {}
@@ -32,4 +34,5 @@ with open(Path(args.traces) / "traces.jsonl", "w") as handle:
 flat = [value for values in right.values() for value in values]
 Path(args.out).write_text(json.dumps({
     "score": sum(flat) / len(flat), "n": len(flat), "cost_usd": 0,
+    "observed": {"model": reply["model"]},  # What the candidate really used; the loop rejects a change.
     "dimensions": {label: sum(values) / len(values) for label, values in right.items()}}))
