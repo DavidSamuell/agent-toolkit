@@ -15,7 +15,8 @@ my agent tools on a fresh machine, for Codex, OMP, Claude Code and Antigravity C
 
 | Group | What it does | Use it when |
 | --- | --- | --- |
-| `agent-skills` | Engineering-lifecycle skills: spec, plan, build, test, review, ship, plus critical-thinking checks (blind-spot pass, doubt-driven development) and an explain-and-quiz skill. Claude Code gets slash commands such as `/spec`, `/build`, `/quiz`. | You build software features and want the agent to follow a disciplined process (spec first, tests, review) instead of jumping straight to code. |
+| `agent-skills` | Engineering-lifecycle skills: spec, plan, build, test, review, ship, plus critical-thinking checks (blind-spot pass, doubt-driven development) and an explain-and-quiz skill. Claude Code gets slash commands such as `/spec`, `/build`, `/review`. | You build software features and want the agent to follow a disciplined process (spec first, tests, review) instead of jumping straight to code. |
+| `agy-shortcuts` | Three Antigravity CLI shortcuts that work like the Claude Code commands: `/as-build` (with `auto` and `experiment`), `/as-review` and `/as-ship`. | You use agent-skills in `agy`. Install both groups. |
 | `ui-skills` | `frontend-ui-engineering`: builds production-quality, accessible, responsive UI (component structure, state, WCAG 2.1 AA, with a bundled accessibility checklist). `extract-taste`: turns a website, image, video or app into a live canvas of its "taste" in real code (palette, fonts, type scale, signature moment, key elements) that later UI work can follow. | You build or change user-facing UI, or you want new UI to match the look of an existing site, app or design ("in the style of…"). |
 
 ### Optimisation and LLMs
@@ -67,6 +68,7 @@ machine. The headings above only organise this README; the installer does not kn
 | `ui-skills` | local | this repository | skills | skills | skills | skills |
 | `meta-harness` | local | this repository, bundling files from [stanford-iris-lab/meta-harness](https://github.com/stanford-iris-lab/meta-harness) | skills | skills | skills | skills |
 | `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin | skills |
+| `agy-shortcuts` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills/tree/main/agy-skills) | not supported | not supported | not supported | skills |
 | `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script | not supported |
 | `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin | skills |
 | `dspy` | external | [OmidZamani/dspy-skills](https://github.com/OmidZamani/dspy-skills) | skills | plugin | plugin | skills |
@@ -394,6 +396,7 @@ groups/meta-harness/skills/
   meta-harness/SKILL.md, LICENSE, ONBOARDING.md, template/
   meta-harness-guarded/SKILL.md, guarded_search.py, demo/
 groups/agent-skills/group.json  External: agent-skills fork (skills + Claude plugin)
+groups/agy-shortcuts/group.json External: agy shortcuts generated in the agent-skills fork
 groups/llm-wiki/group.json      External: llm-wiki via its setup.sh
 groups/aae/group.json           External: Agentic Algorithm Engineering (skill + Claude plugin)
 groups/dspy/group.json          External: DSPy skills (skills + Claude plugin)
