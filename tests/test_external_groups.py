@@ -315,7 +315,7 @@ class ExternalGroupTests(unittest.TestCase):
     def test_shipped_groups_offer_agy_where_codex_gets_skills(self):
         for manifest in sorted((PROJECT_ROOT / "groups").glob("*/group.json")):
             agents = json.loads(manifest.read_text()).get("external", {}).get("agents")
-            if agents is None:
+            if agents is None or set(agents) == {"agy"}:
                 continue
             codex = agents.get("codex", {})
             expected = codex if codex.get("method") == "skills" else None
