@@ -1,6 +1,6 @@
 {
   "name": "agent-guards",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "repo-guard and stop-gate hooks for Codex CLI. Ask verdicts become blocks, because Codex hooks cannot ask. Needs python3.",
   "author": { "name": "DavidSamuell", "url": "https://github.com/DavidSamuell" },
   "homepage": "https://github.com/DavidSamuell/agent-toolkit/tree/main/plugins/agent-guards",

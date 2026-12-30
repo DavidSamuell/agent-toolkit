@@ -75,6 +75,52 @@ class GuardedSearchTests(unittest.TestCase):
         self.assertIn("| **test** | 20 | 0.5000 | 1.0000 | +0.5000 |", report)
         self.assertIn("proposal only", report)
 
+    def test_the_audit_rejects_a_rule_breaker_and_the_report_names_it(self):
+        self.patch_agent('if role == "auditor" and "shipping" in Path("hypothesis.json").read_text():\n'
+                         '    print(json.dumps({"verdict": "reject", "rule": "Do not hardcode answers", '
+                         '"evidence": "patch.diff line 4 returns a fixed label"})); sys.exit(0)\n')
+        self.call("run", "--rounds", "1")
+        trial = self.trials()["r1t1"]
+        self.assertEqual(trial["status"], "rejected")
+        self.assertIn("audit: broke rule 'Do not hardcode answers'", trial["reason"])
+        self.assertEqual(self.events("round_finished")[0]["promoted"], "r1t2")
+        self.call("finalize")
+        report = (self.run_dir / "REPORT.md").read_text()
+        self.assertIn("## Rejected for breaking the rules", report)
+        self.assertIn("**r1t1** (shipping rule)", report)
+        self.assertIn("Rules audit: 3 candidate(s) reviewed, 1 rejected.", report)
+        self.assertIn("Development gain", report)
+
+    def test_rules_reach_the_proposer_and_builder(self):
+        self.configure(rules=["Never call a cheaper model."])
+        self.call("run", "--rounds", "1")
+        prompts = {d.name.split("-", 1)[1]: (d / "prompt.txt").read_text() for d in (self.run_dir / "logs").iterdir()}
+        for role in ("proposer", "builder", "auditor"):
+            self.assertIn("- Never call a cheaper model.", prompts[role], role)
+
+    def test_a_silent_or_broken_auditor_blocks_promotion(self):
+        self.patch_agent('if role == "auditor":\n    print("not json"); sys.exit(0)\n')
+        self.call("run", "--rounds", "1")
+        self.assertIn("rules audit could not run", self.trials()["r1t1"]["reason"])
+        self.assertIsNone(self.events("round_finished")[0]["promoted"])
+
+    def test_turning_the_audit_off_skips_it(self):
+        self.configure(audit=False)
+        self.call("run", "--rounds", "1")
+        self.assertFalse([d for d in (self.run_dir / "logs").iterdir() if d.name.endswith("auditor")])
+        self.assertEqual(self.events("round_finished")[0]["promoted"], "r1t1")
+
+    def test_a_candidate_that_swaps_the_model_is_rejected_by_its_traces(self):
+        self.patch_agent('if role == "builder" and "shipping" in Path(".mh/hypothesis.json").read_text():\n'
+                         '    f = Path("harness/classify.py"); f.write_text(f.read_text().replace("keywords-v1", "keywords-mini"))\n')
+        self.configure(audit=False)  # the deterministic check alone must catch it
+        self.call("run", "--rounds", "1")
+        trial = self.trials()["r1t1"]
+        self.assertEqual(trial["status"], "rejected")
+        self.assertIn('train keeps model ("keywords-v1", now "keywords-mini")', trial["reason"])
+        self.assertNotIn("dev", trial["splits"])
+        self.assertEqual(self.events("round_finished")[0]["promoted"], "r1t2")
+
     def test_only_the_top_ranked_proposals_run_and_the_rest_are_recorded(self):
         self.call("run", "--rounds", "1")
         self.assertEqual(len(self.events("proposals")[0]["accepted"]), 5)

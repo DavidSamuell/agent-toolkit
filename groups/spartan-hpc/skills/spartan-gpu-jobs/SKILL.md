@@ -154,9 +154,9 @@ Never cancel running work or duplicate it merely to chase a speculative estimate
 Distinguish three independent controls:
 
 1. **Inference batch size:** clips/examples processed together by one model.
-   For every batch-capable GPU inference workload, MUST explicitly try to improve
-   output throughput by increasing batch size toward the largest size that safely
-   fits the target allocation. A partition has no universal batch-size limit:
+   For every batch-capable GPU inference workload, try to improve output
+   throughput by raising the batch size toward the largest size that safely fits
+   the target allocation. A partition has no universal batch-size limit:
    use the actual GPU/MIG profile, model, precision and representative input shapes.
    Reuse credible measurements for the same workload/allocation when available;
    otherwise benchmark in an isolated compute-node pilot, never a live production
