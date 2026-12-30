@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Opus 5.6 tune-up: the all-caps MUST lines in `using-git-worktrees` and `spartan-gpu-jobs`
+  are plain sentences now; newer models over-apply shouted rules.
+- meta-harness-guarded: a `rules` list in `mh.json` (defaults: model and decoding fixed, no
+  lowering input quality, no detecting the evaluation, no new network access or
+  dependencies, no hardcoded answers), shown to the proposer and builder. Each round a fresh
+  read-only agent audits every gate-passing candidate against the rules (`audit`, on by
+  default; no reply means no promotion). The evaluator can report `observed` settings
+  (model ID, image size), and a candidate that changes them is rejected. `REPORT.md` shows
+  the development gain beside the test gain and lists rule breakers. The skill now says to
+  freeze the whole evaluator, split judge calibration by conversation and report per-failure
+  TPR and TNR. Runs started with the previous version need a new run folder. Added 5 tests.
 - agent-guards: skill-guard. repo-guard now also scans before `npx`/`bunx`/`pnpx`/`pnpm dlx`
   `skills add|use|install|update|sync` and `claude`/`codex plugin marketplace add` or
   `plugin install`, reads every `SKILL.md` and the scripts bundled in skill folders, and

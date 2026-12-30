@@ -31,5 +31,7 @@ elif role == "builder":
         Path("README.md").write_text("out of scope")
         os.symlink("/etc/hosts", "harness/link")
     print("done")
+elif role == "auditor":
+    print(json.dumps({"verdict": "pass", "rule": "", "evidence": "the diff only adds a keyword rule"}))
 elif role == "analyst":
     print(json.dumps({"trace": "t", "errors": "e", "cost": "c", "reflection": "lesson from " + json.loads(Path("result.json").read_text())["id"]}))
