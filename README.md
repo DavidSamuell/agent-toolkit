@@ -22,9 +22,8 @@ my agent tools on a fresh machine, for Codex, OMP, Claude Code and Antigravity C
 
 | Group | What it does | Use it when |
 | --- | --- | --- |
-| `aae` | Agentic Algorithm Engineering: an autonomous optimisation loop on existing code. You agree the benchmark, metric, correctness checks and budget; the agent then tests one falsifiable hypothesis per experiment, keeps or discards it, and leaves one patch per accepted change plus a PDF report. Claude Code gets `/aae:aae`. | You have a measurable benchmark (running time, memory, cost, WER) and want an agent to improve an existing code base or pipeline step by step. Not for broad hyperparameter sweeps; use Optuna or similar for those. |
 | `dspy` | 22 DSPy skills: designing signatures and modules, RAG and ReAct agents, evaluation, and prompt and few-shot optimizers (MIPROv2, GEPA, SIMBA, BootstrapFewShot, optimizer selection), through to fine-tuning and deployment. | Your LLM pipeline is, or can be, written in DSPy, and you want to optimise its prompts against a metric and a set of labelled examples instead of hand-tuning them. |
-| `meta-harness` | `meta-harness`: [Stanford's Meta-Harness](https://github.com/stanford-iris-lab/meta-harness), where a coding agent repeatedly rewrites the code around a fixed LLM (prompts, retrieval, memory, tool logic, orchestration), reading every past version's code, scores and full traces, while a separate evaluator scores each one. Bundles Stanford's onboarding guide and starter loop.<br><br>`meta-harness-guarded`: a controlled version after [deploy.co's design](https://deploy.co/news/meta-harness-enterprise-self-improvement-long-horizon-ai-workflows). Ranks 8 ideas and builds the best 4 in parallel, with train and development gates, spending and edit limits, a check that the model and inputs it observed haven't changed, a per-round rules audit by a fresh agent, a full record, one held-out test, and a patch for you to review. | Your RAG system, agent or LLM classifier has an evaluation set, and you want an agent to improve the whole pipeline, not only its prompts. Start with `meta-harness` to learn the method or try an idea; use `meta-harness-guarded` for a pipeline that matters. For DSPy prompts use `dspy`; for ordinary code with a benchmark use `aae`. |
+| `meta-harness` | `meta-harness`: [Stanford's Meta-Harness](https://github.com/stanford-iris-lab/meta-harness), where a coding agent repeatedly rewrites the code around a fixed LLM (prompts, retrieval, memory, tool logic, orchestration), reading every past version's code, scores and full traces, while a separate evaluator scores each one. Bundles Stanford's onboarding guide and starter loop.<br><br>`meta-harness-guarded`: a controlled version after [deploy.co's design](https://deploy.co/news/meta-harness-enterprise-self-improvement-long-horizon-ai-workflows). Ranks 8 ideas and builds the best 4 in parallel, with train and development gates, spending and edit limits, a check that the model and inputs it observed haven't changed, a per-round rules audit by a fresh agent, a full record, one held-out test, and a patch for you to review. | Your RAG system, agent or LLM classifier has an evaluation set, and you want an agent to improve the whole pipeline, not only its prompts. Start with `meta-harness` to learn the method or try an idea; use `meta-harness-guarded` for a pipeline that matters. For DSPy prompts use `dspy`. |
 | `langfuse` | `langfuse`: adds tracing to an LLM app, queries traces, scores, prompts and datasets, and guides evals, judge calibration, error analysis, prompt management, dashboards and CI gates.<br><br>`migrate-to-langfuse`: a one-off move from another platform (LangSmith, Arize, Braintrust and others), interviewing you before it changes anything. | You want to see what an LLM app or agent did on each call, or run evals and manage prompts and datasets in Langfuse. Needs a Langfuse account (cloud or self-hosted). |
 
 ### Knowledge
@@ -53,7 +52,7 @@ These groups install hooks, not instructions: they run on every matching tool ca
 A group is the unit you choose to install. Add a new group only if:
 
 - you would install it on some machines but not others (`spartan-hpc`), or
-- it comes from another repository, since an external group points at exactly one (`aae`, `dspy`).
+- it comes from another repository, since an external group points at exactly one (`dspy`, `langfuse`).
 
 Otherwise add the skill to an existing group; `general` is for skills you want on every
 machine. The headings above only organise this README; the installer does not know them.
@@ -68,7 +67,6 @@ machine. The headings above only organise this README; the installer does not kn
 | `meta-harness` | local | this repository, bundling files from [stanford-iris-lab/meta-harness](https://github.com/stanford-iris-lab/meta-harness) | skills | skills | skills | skills |
 | `agent-skills` | external | [DavidSamuell/agent-skills](https://github.com/DavidSamuell/agent-skills) | skills | plugin | plugin | skills |
 | `llm-wiki` | external | [llm-wiki-database](https://github.com/DavidSamuell/llm-wiki-database), cloned to `~/wiki` | not supported | setup script | setup script | not supported |
-| `aae` | external | [CHSZLab/AgenticAlgorithmEngineering](https://github.com/CHSZLab/AgenticAlgorithmEngineering) | skills | plugin | plugin | skills |
 | `dspy` | external | [OmidZamani/dspy-skills](https://github.com/OmidZamani/dspy-skills) | skills | plugin | plugin | skills |
 | `langfuse` | external | [langfuse/skills](https://github.com/langfuse/skills) | skills | skills | skills | skills |
 | `guard-pack` | external | [karanb192/claude-code-hooks](https://github.com/karanb192/claude-code-hooks) | plugin | not supported | plugin | not supported |
@@ -98,10 +96,6 @@ Group notes:
   don't resolve there. The skills still work; Claude Code and OMP get the checklists.
 - **agent-skills**: in Claude Code and OMP, remove upstream `agent-skills@addy-agent-skills`
   first. Both plugins are named `agent-skills`, so their commands collide.
-- **aae**: Codex gets the self-contained skill from upstream's
-  `directory-plugin/skills/aae` (its root `skills/aae` is symlinks, which the installer
-  rejects); Claude Code and OMP get the main `AAE.md` through the plugin. The PDF
-  report needs Python 3 and LaTeX (`latexmk`); without them you still get the patches.
 - **OMP and Claude plugins**: OMP can also load plugins installed by Claude Code if
   its `claude-plugins` source is turned on. Leave it off so OMP uses only its own
   installs and nothing loads twice.
@@ -163,7 +157,7 @@ The agent clones or updates the toolkit, shows you the plan, installs, and check
 
 ```text
 Install these groups from my agent toolkit (https://github.com/DavidSamuell/agent-toolkit):
-  Groups:    <GROUPS, e.g. aae, dspy — or "all">
+  Groups:    <GROUPS, e.g. dspy, langfuse — or "all">
   Harnesses: <HARNESSES, e.g. claude, codex, omp, agy>
 
 1. If ~/agent-toolkit does not exist, clone it. It is private, so use
@@ -187,7 +181,7 @@ Harness names: `claude` = Claude Code, `codex` = Codex, `omp` = Oh My Pi,
 
 ```text
 Install these groups from my agent toolkit (https://github.com/DavidSamuell/agent-toolkit):
-  Groups:    aae, dspy
+  Groups:    dspy, langfuse
   Harnesses: claude, omp
 ```
 
@@ -324,6 +318,17 @@ python3 manage.py install --group general --agent codex --agent omp --agent clau
 python3 manage.py doctor
 ```
 
+`aae` was removed from the toolkit. If a machine has it installed, uninstall it **before**
+`git pull`, while the toolkit still knows how to remove the Claude Code and OMP plugins:
+
+```bash
+python3 manage.py uninstall --group aae
+```
+
+If you already pulled, that command still drops the toolkit's record and skill copies, but
+remove the plugins yourself with `claude plugin uninstall aae@aae` and
+`omp plugin uninstall aae@aae`.
+
 `status` reports selections and detects source/copy/link drift, including an external
 group whose skills folder has moved or emptied upstream. `doctor` also
 validates manifests and ownership records. Both return nonzero for detected drift
@@ -398,7 +403,6 @@ groups/meta-harness/skills/
   meta-harness-guarded/SKILL.md, guarded_search.py, demo/
 groups/agent-skills/group.json  External: agent-skills fork (skills + Claude plugin)
 groups/llm-wiki/group.json      External: llm-wiki via its setup.sh
-groups/aae/group.json           External: Agentic Algorithm Engineering (skill + Claude plugin)
 groups/dspy/group.json          External: DSPy skills (skills + Claude plugin)
 groups/langfuse/group.json      External: Langfuse skills (skills on every harness)
 groups/guard-pack/group.json    External: guard-pack hooks (Claude Code and Codex plugin)
