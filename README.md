@@ -91,9 +91,6 @@ Group notes:
   commands, reviewer personas or hooks. Call a skill by its own name, such as
   `/spec-driven-development`, and run `/skills reload` in an open session after an install
   or update. If you also install agent-skills with `agy plugin install`, its skills load twice.
-- **agent-skills on Codex and Antigravity CLI**: skill copies leave out the repository's shared
-  `references/` checklists, so links such as `../../references/ml-evaluation-checklist.md`
-  don't resolve there. The skills still work; Claude Code and OMP get the checklists.
 - **agent-skills**: in Claude Code and OMP, remove upstream `agent-skills@addy-agent-skills`
   first. Both plugins are named `agent-skills`, so their commands collide.
 - **OMP and Claude plugins**: OMP can also load plugins installed by Claude Code if
