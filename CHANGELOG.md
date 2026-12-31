@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Added the `agy-shortcuts` group: `/as-build`, `/as-review` and `/as-ship` for Antigravity
-  CLI, generated in the agent-skills fork from its Claude Code commands.
+- Added the `agy-shortcuts` group: `/as-spec`, `/as-plan`, `/as-build`, `/as-test`,
+  `/as-review` and `/as-ship` for Antigravity CLI, generated in the agent-skills fork from
+  its Claude Code commands.
 - Added Antigravity CLI as a harness: `--agent agy`. It uses the managed copies in
   `~/.agents/skills`, which `agy` 1.5.16 and newer reads, so it needs no links. Works with
   the local groups plus `agent-skills`, `aae`, `dspy` and `langfuse`; `llm-wiki`,
