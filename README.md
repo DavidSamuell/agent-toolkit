@@ -16,7 +16,7 @@ my agent tools on a fresh machine, for Codex, OMP, Claude Code and Antigravity C
 | Group | What it does | Use it when |
 | --- | --- | --- |
 | `agent-skills` | Engineering-lifecycle skills: spec, plan, build, test, review, ship, plus critical-thinking checks (blind-spot pass, doubt-driven development) and an explain-and-quiz skill. Claude Code gets slash commands such as `/spec`, `/build`, `/review`. | You build software features and want the agent to follow a disciplined process (spec first, tests, review) instead of jumping straight to code. |
-| `agy-shortcuts` | Three Antigravity CLI shortcuts that work like the Claude Code commands: `/as-build` (with `auto` and `experiment`), `/as-review` and `/as-ship`. | You use agent-skills in `agy`. Install both groups. |
+| `agy-shortcuts` | Antigravity CLI shortcuts that work like the Claude Code commands: `/as-spec`, `/as-plan`, `/as-build` (with `auto` and `experiment`), `/as-test`, `/as-review` and `/as-ship`. | You use agent-skills in `agy`. Install both groups. |
 | `ui-skills` | `frontend-ui-engineering`: builds production-quality, accessible, responsive UI (component structure, state, WCAG 2.1 AA, with a bundled accessibility checklist). `extract-taste`: turns a website, image, video or app into a live canvas of its "taste" in real code (palette, fonts, type scale, signature moment, key elements) that later UI work can follow. | You build or change user-facing UI, or you want new UI to match the look of an existing site, app or design ("in the style of…"). |
 
 ### Optimisation and LLMs

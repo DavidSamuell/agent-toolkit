@@ -1,6 +1,6 @@
 {
   "name": "agy-shortcuts",
-  "description": "Antigravity CLI shortcuts for agent-skills: /as-build (with auto and experiment), /as-review and /as-ship. Needs the agent-skills group.",
+  "description": "Antigravity CLI shortcuts for agent-skills: /as-spec, /as-plan, /as-build (with auto and experiment), /as-test, /as-review and /as-ship. Needs the agent-skills group.",
   "external": {
     "repository": "https://github.com/DavidSamuell/agent-skills.git",
     "ref": "main",
